@@ -106,7 +106,7 @@ GOOGLE_CLIENT_SECRET="..."
 Also set `EMAIL_FROM` to a sender on a domain verified in Resend, for example
 `Your Shop <orders@your-domain>`. Without it customers will not receive email.
 
-`MAX_ORDER_KG` (default 50) limits one online order.
+Apples sell in 5 kg and 10 kg boxes. `MAX_ORDER_KG` (default 50) limits one online order.
 
 Create the admin login with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters)
 set, then `npm run db:seed`.

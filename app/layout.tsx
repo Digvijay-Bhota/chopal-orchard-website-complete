@@ -69,6 +69,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="font-sans antialiased bg-mist-50 text-mist-900" suppressHydrationWarning>
         {children}
+        <footer className="px-6 py-8 text-center text-sm bg-mist-950 text-mist-300">
+          <nav aria-label="Policies" className="flex flex-wrap justify-center gap-4">
+            {["Contact", "Shipping", "Refund", "Privacy", "Terms"].map((page) => (
+              <a key={page} className="underline" href={`/${page.toLowerCase()}`}>
+                {page}
+              </a>
+            ))}
+          </nav>
+        </footer>
         <Analytics />
         <SpeedInsights />
       </body>

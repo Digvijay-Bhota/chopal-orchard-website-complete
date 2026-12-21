@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Calendar, Users, CheckCircle, User, Mail, Phone, Clock, Loader2, AlertCircle } from "lucide-react";
 
+import { TOUR_PRICE_PER_GUEST } from "@/lib/tour";
+
 export default function EcoTourismBooking() {
   const [selectedDate, setSelectedDate] = useState("");
   const [guests, setGuests] = useState(2);
@@ -174,6 +176,11 @@ export default function EcoTourismBooking() {
                 <p>{error}</p>
               </div>
             )}
+
+            <p className="text-sm text-mist-800" aria-live="polite">
+              ₹{TOUR_PRICE_PER_GUEST} per guest. Total for {guests}:{" "}
+              <strong>₹{(TOUR_PRICE_PER_GUEST * guests).toLocaleString("en-IN")}</strong>
+            </p>
 
             <button
               type="submit"

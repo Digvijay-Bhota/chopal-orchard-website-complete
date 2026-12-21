@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TourSlot } from "@prisma/client";
 import { z } from "zod";
+import { TOUR_PRICE_PER_GUEST } from "@/lib/tour";
 
 const bookingSchema = z.object({
   guestName: z.string().min(2, "Name is required"),
@@ -12,8 +13,6 @@ const bookingSchema = z.object({
   tourSlot: z.nativeEnum(TourSlot).default(TourSlot.MORNING_9AM),
   specialNotes: z.string().optional().nullable(),
 });
-
-const PRICE_PER_GUEST = 500;
 
 export async function POST(request: NextRequest) {
   try {
@@ -43,7 +42,7 @@ export async function POST(request: NextRequest) {
     // @ts-ignore
     const bookingModel = prisma.tourBooking || prisma.tour_bookings || prisma.ecoTourismBooking;
 
-    const calculatedAmount = validatedData.guestsCount * PRICE_PER_GUEST;
+    const calculatedAmount = validatedData.guestsCount * TOUR_PRICE_PER_GUEST;
 
     const newBooking = await bookingModel.create({
       data: {

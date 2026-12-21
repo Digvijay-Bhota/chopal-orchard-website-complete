@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { HOLD_MINUTES, TX_OPTIONS, heldKg, lockProduct } from "@/lib/orders";
 import { allow, clientIp } from "@/lib/rateLimit";
 import { seasonState } from "@/lib/season";
+import { BOX_SIZES_KG, MAX_BOXES } from "@/lib/boxes";
 
 // ==================================================
 // HELPERS
@@ -261,11 +262,11 @@ export async function POST(
     // Keep maximum 3 decimal places.
     // --------------------------------------------------
 
-    // Half kg steps keep the charged and stored amounts identical.
-    const maxKg = Number(process.env.MAX_ORDER_KG) || 50;
-    if (!Number.isInteger(quantity * 2) || quantity > maxKg) {
+    // Sold in whole 5 kg and 10 kg boxes.
+    const maxKg = Number(process.env.MAX_ORDER_KG) || BOX_SIZES_KG[1] * MAX_BOXES;
+    if (!Number.isInteger(quantity / BOX_SIZES_KG[0]) || quantity > maxKg) {
       return NextResponse.json(
-        { error: `Choose a quantity in half kg steps, up to ${maxKg} kg per order.` },
+        { error: `Choose 5 kg or 10 kg boxes, up to ${maxKg} kg per order.` },
         { status: 400 }
       );
     }

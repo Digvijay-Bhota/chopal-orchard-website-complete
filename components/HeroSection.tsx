@@ -138,7 +138,7 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="relative h-screen w-full overflow-hidden bg-mist-950">
+    <section className="relative min-h-screen w-full overflow-hidden bg-mist-950">
       {/* ── Parallax Background ── */}
       <motion.div
         className="absolute inset-0 z-0"
@@ -201,7 +201,7 @@ export default function HeroSection() {
 
       {/* ── Main Content ── */}
       <motion.div
-        className="relative z-20 h-full flex flex-col items-center justify-center px-6 text-center"
+        className="relative z-20 min-h-screen flex flex-col items-center justify-center px-6 pt-28 pb-28 text-center"
         style={{ opacity: textOpacity, y: textY }}
       >
         <motion.div
@@ -265,7 +265,7 @@ export default function HeroSection() {
             variants={badgeVariants}
             initial="hidden"
             animate="visible"
-            className="absolute bottom-32 md:bottom-24 left-1/2 -translate-x-1/2 md:left-auto md:right-12 md:translate-x-0"
+            className="mt-8 md:mt-0 md:absolute md:bottom-24 md:right-12"
           >
             <div className="bg-mist-950/60 backdrop-blur-xl border border-mist-700/30 rounded-2xl p-5 min-w-[240px]">
               <span className="text-mist-400 text-xs font-semibold uppercase tracking-wider">
