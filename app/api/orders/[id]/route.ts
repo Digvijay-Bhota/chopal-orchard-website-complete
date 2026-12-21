@@ -68,7 +68,6 @@ export async function GET(
           deliveryDate: true,
           trackingNumber: true,
           trackingUrl: true,
-          notes: true,
 
           createdAt: true,
           updatedAt: true,
@@ -103,7 +102,11 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      order,
+      order: {
+        ...order,
+        // This link is public: show only the last 4 digits.
+        shippingPhone: order.shippingPhone.replace(/.(?=.{4})/g, "•"),
+      },
     });
   } catch (error) {
     console.error(
@@ -159,6 +162,28 @@ export async function PATCH(
 
     const body =
       await request.json();
+
+    // Admin confirms a refund already made in the Razorpay dashboard.
+    if (body.refundDone === true) {
+      const flagged = await prisma.order.findUnique({ where: { id: orderId } });
+      if (!flagged?.refundRequired) {
+        return NextResponse.json({ error: "No refund is pending on this order" }, { status: 409 });
+      }
+      const refunded = await prisma.order.update({
+        where: { id: orderId },
+        data: {
+          refundRequired: false,
+          // A duplicate payment leaves the good order as it is.
+          ...(flagged.status === OrderStatus.CANCELLED
+            ? { status: OrderStatus.REFUNDED, paymentStatus: PaymentStatus.REFUNDED }
+            : {}),
+        },
+        include: {
+          items: { include: { product: { select: { id: true, name: true, variety: true } } } },
+        },
+      });
+      return NextResponse.json({ success: true, message: "Refund recorded", order: refunded });
+    }
 
     const requestedStatus =
       body.status;
@@ -293,19 +318,39 @@ export async function PATCH(
       );
     }
 
+    if (
+      newStatus !== currentStatus &&
+      newStatus !== OrderStatus.CANCELLED &&
+      order.paymentStatus !== PaymentStatus.COMPLETED
+    ) {
+      return NextResponse.json(
+        { error: "This order has not been paid." },
+        { status: 400 }
+      );
+    }
+
+    // Change only if nothing (such as a payment) changed the order meanwhile.
+    const claimed = await prisma.order.updateMany({
+      where: { id: orderId, status: currentStatus, paymentStatus: order.paymentStatus },
+      data: { status: newStatus },
+    });
+    if (claimed.count !== 1) {
+      return NextResponse.json(
+        { error: "This order just changed. Refresh and try again." },
+        { status: 409 }
+      );
+    }
+
     // --------------------------------------------------
     // 6. Update order status
     // --------------------------------------------------
 
     const updatedOrder =
-      await prisma.order.update({
+      await prisma.order.findUniqueOrThrow({
         where: {
           id: orderId,
         },
 
-        data: {
-          status: newStatus,
-        },
 
         include: {
           items: {

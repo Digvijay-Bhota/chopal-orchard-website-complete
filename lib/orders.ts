@@ -3,6 +3,9 @@ import { OrderStatus, PaymentStatus, Prisma, PrismaClient } from "@prisma/client
 /** How long stock stays reserved for an unpaid order. */
 export const HOLD_MINUTES = 15;
 
+/** Buyers of one product queue on its row lock, so allow more than the defaults. */
+export const TX_OPTIONS = { maxWait: 10_000, timeout: 15_000 };
+
 type Tx = Prisma.TransactionClient;
 
 /** Serialises everyone who is about to read or change this product's stock. */
@@ -27,7 +30,7 @@ export async function heldKg(tx: Tx, productId: string, now: Date, excludeOrderI
   return Number(held._sum.quantityKg ?? 0);
 }
 
-export type FinalizeOutcome = "paid" | "already_paid" | "refund_required";
+export type FinalizeOutcome = "paid" | "already_paid" | "refund_required" | "duplicate_payment";
 
 /**
  * Records a captured payment. Safe to call any number of times for the same
@@ -39,7 +42,7 @@ export async function finalizePaidOrder(
   orderId: string,
   razorpayOrderId: string,
   paymentId: string,
-  now: Date = new Date()
+  clock: () => Date = () => new Date()
 ) {
   return db.$transaction(async (tx) => {
     const load = async () => {
@@ -66,10 +69,26 @@ export async function finalizePaidOrder(
     const order = await load();
 
     if (claim.count !== 1) {
-      if (order.razorpayPaymentId !== paymentId) {
+      if (order.razorpayPaymentId === paymentId) {
+        const unfulfilled =
+          order.status === OrderStatus.CANCELLED || order.status === OrderStatus.REFUNDED;
+        return done(order, unfulfilled ? "refund_required" : "already_paid");
+      }
+      if (!order.razorpayPaymentId || order.razorpayOrderId !== razorpayOrderId) {
         throw new Error(`Order ${order.id} cannot take payment ${paymentId}`);
       }
-      return done(order, order.refundRequired ? "refund_required" : "already_paid");
+      // A second captured payment: keep the good order, flag the extra money.
+      if (!order.refundReason?.includes(paymentId)) {
+        const note = `Second payment ${paymentId} captured; refund that payment only`;
+        await tx.order.update({
+          where: { id: orderId },
+          data: {
+            refundRequired: true,
+            refundReason: order.refundReason ? `${order.refundReason}. ${note}` : note,
+          },
+        });
+      }
+      return done(await load(), "duplicate_payment");
     }
 
     const wanted = new Map<string, number>();
@@ -77,7 +96,6 @@ export async function finalizePaidOrder(
       wanted.set(item.productId, (wanted.get(item.productId) ?? 0) + Number(item.quantityKg));
     }
 
-    const holdLive = !!order.holdExpiresAt && order.holdExpiresAt > now;
     let problem: string | null =
       order.status === OrderStatus.CANCELLED || order.status === OrderStatus.REFUNDED
         ? "Paid after the order was cancelled"
@@ -87,6 +105,9 @@ export async function finalizePaidOrder(
     for (const productId of [...wanted.keys()].sort()) {
       if (problem) break;
       await lockProduct(tx, productId);
+      // Read the time after the lock: we may have waited for it.
+      const now = clock();
+      const holdLive = !!order.holdExpiresAt && order.holdExpiresAt > now;
       const product = await tx.product.findUnique({
         where: { id: productId },
         select: { stockKg: true },
@@ -123,5 +144,5 @@ export async function finalizePaidOrder(
       data: { status: OrderStatus.PROCESSING, holdExpiresAt: null },
     });
     return done(await load(), "paid");
-  });
+  }, TX_OPTIONS);
 }

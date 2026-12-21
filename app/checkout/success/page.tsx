@@ -972,7 +972,7 @@ function CheckoutSuccessContent() {
 
         {/* TRACKING BUTTON */}
 
-        {order.trackingUrl && (
+        {order.trackingUrl?.startsWith("https://") && (
           <a
             href={order.trackingUrl}
             target="_blank"

@@ -7,7 +7,7 @@
  * Integrated with Razorpay Checkout Engine & Router Navigation.
  */
 
-import { useState, useEffect } from "react";
+import { useRef,  useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -295,6 +295,8 @@ function ProductCard({
   const router = useRouter();
 
   const [quantity, setQuantity] = useState(1);
+  // Sent on retry so the server can release this browser's earlier stock hold.
+  const previousOrder = useRef<{ dbOrderId: string; razorpayOrderId: string } | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
@@ -339,6 +341,8 @@ function ProductCard({
             currency: "INR",
             productSlug,
             productName,
+            previousDbOrderId: previousOrder.current?.dbOrderId,
+            previousRazorpayOrderId: previousOrder.current?.razorpayOrderId,
             quantityKg,
             guestName: customer.guestName.trim(),
             guestEmail: customer.guestEmail.trim(),
@@ -375,6 +379,11 @@ function ProductCard({
           "Payment order was created incorrectly. Please try again."
         );
       }
+
+      previousOrder.current = {
+        dbOrderId: data.dbOrderId,
+        razorpayOrderId: data.razorpayOrderId,
+      };
 
       console.log("[PAYMENT_ORDER_CREATED]", {
         dbOrderId: data.dbOrderId,
@@ -453,6 +462,13 @@ function ProductCard({
             const verifyData = await verifyRes
               .json()
               .catch(() => null);
+
+            if (verifyData?.pending) {
+              router.push(
+                `/checkout/success?orderId=${encodeURIComponent(data.dbOrderId)}`
+              );
+              return;
+            }
 
             if (!verifyRes.ok || !verifyData?.success) {
               console.error("[PAYMENT_VERIFICATION_FAILED]", {

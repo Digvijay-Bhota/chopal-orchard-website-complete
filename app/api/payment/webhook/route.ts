@@ -486,6 +486,14 @@ export async function POST(
 
     const result = await finalizePaidOrder(prisma, order.id, razorpayOrderId, razorpayPaymentId);
 
+    if (result.outcome === "duplicate_payment") {
+      console.error("[DUPLICATE_PAYMENT_NEEDS_REFUND]", {
+        orderNumber: result.order.orderNumber,
+        razorpayPaymentId,
+      });
+      return NextResponse.json({ success: true, message: "Recorded for refund" });
+    }
+
     if (result.outcome === "refund_required") {
       // Recorded on the order. Answer 200 so Razorpay stops retrying.
       console.error("[PAID_NEEDS_REFUND]", {

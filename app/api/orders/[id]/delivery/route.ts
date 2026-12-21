@@ -56,6 +56,13 @@ export async function PATCH(
       );
     }
 
+    if (trackingUrl && !/^https:\/\/[^\s"'<>]+$/.test(String(trackingUrl).trim())) {
+      return NextResponse.json(
+        { error: "Tracking link must start with https://" },
+        { status: 400 }
+      );
+    }
+
     // --------------------------------------------------
     // 2. Validate delivery date
     // --------------------------------------------------

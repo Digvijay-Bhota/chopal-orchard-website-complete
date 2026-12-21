@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { prisma } from "@/lib/prisma";
-import { HOLD_MINUTES, heldKg, lockProduct } from "@/lib/orders";
+import { HOLD_MINUTES, TX_OPTIONS, heldKg, lockProduct } from "@/lib/orders";
+import { allow, clientIp } from "@/lib/rateLimit";
 
 // ==================================================
 // HELPERS
@@ -38,6 +39,13 @@ export async function POST(
   request: NextRequest
 ) {
   try {
+    if (!(await allow(`create-order:${clientIp(request)}`, 10, 15 * 60))) {
+      return NextResponse.json(
+        { error: "Too many attempts. Please wait a few minutes and try again." },
+        { status: 429 }
+      );
+    }
+
     // --------------------------------------------------
     // 1. Validate Razorpay configuration
     // --------------------------------------------------
@@ -203,6 +211,24 @@ export async function POST(
     // 6. Validate quantity
     // --------------------------------------------------
 
+    if (
+      !guestName ||
+      !guestEmail ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail) ||
+      !guestPhone ||
+      !/^\+?[0-9 -]{10,15}$/.test(guestPhone) ||
+      !shippingAddress ||
+      !shippingCity ||
+      !shippingState ||
+      !shippingPincode ||
+      !/^[0-9]{6}$/.test(shippingPincode)
+    ) {
+      return NextResponse.json(
+        { error: "Please enter your name, email, phone, full address and 6 digit pincode." },
+        { status: 400 }
+      );
+    }
+
     const rawQuantity =
       data.quantityKg;
 
@@ -234,27 +260,15 @@ export async function POST(
     // Keep maximum 3 decimal places.
     // --------------------------------------------------
 
-    const roundedQuantity =
-      Math.round(
-        quantity * 1000
-      ) / 1000;
-
-    if (
-      roundedQuantity !==
-      quantity
-    ) {
+    // Half kg steps keep the charged and stored amounts identical.
+    const maxKg = Number(process.env.MAX_ORDER_KG) || 50;
+    if (!Number.isInteger(quantity * 2) || quantity > maxKg) {
       return NextResponse.json(
-        {
-          error:
-            "Quantity can have a maximum of 3 decimal places",
-        },
+        { error: `Choose a quantity in half kg steps, up to ${maxKg} kg per order.` },
         { status: 400 }
       );
     }
-
-    // --------------------------------------------------
-    // 7. Find product by slug only
-    // --------------------------------------------------
+    const roundedQuantity = quantity;
 
     const product =
       await prisma.product.findUnique(
@@ -354,29 +368,11 @@ export async function POST(
       );
     }
 
-    const subtotal =
-      unitPrice *
-      roundedQuantity;
-
+    const amountInPaise = Math.round(Math.round(unitPrice * 100) * roundedQuantity);
+    const subtotal = amountInPaise / 100;
     const shippingCost = 0;
-
     const tax = 0;
-
-    const total =
-      subtotal +
-      shippingCost +
-      tax;
-
-    // --------------------------------------------------
-    // 11. Convert INR to paise
-    //
-    // Razorpay expects integer currency subunits.
-    // --------------------------------------------------
-
-    const amountInPaise =
-      Math.round(
-        total * 100
-      );
+    const total = subtotal;
 
     if (
       !Number.isSafeInteger(
@@ -449,11 +445,32 @@ export async function POST(
     const order =
       await prisma.$transaction(async (tx) => {
         await lockProduct(tx, product.id);
+
+        // A buyer retrying releases their own earlier hold. Both ids must match.
+        const previousId = cleanString(data.previousDbOrderId, 100);
+        const previousRazorpayId = cleanString(data.previousRazorpayOrderId, 100);
+        if (previousId && previousRazorpayId) {
+          await tx.order.updateMany({
+            where: {
+              id: previousId,
+              razorpayOrderId: previousRazorpayId,
+              paymentStatus: "PENDING",
+            },
+            data: { holdExpiresAt: new Date() },
+          });
+        }
+
         const current = await tx.product.findUnique({
           where: { id: product.id },
           select: { stockKg: true },
         });
         const now = new Date();
+
+        const liveHolds = await tx.order.count({
+          where: { guestPhone, paymentStatus: "PENDING", holdExpiresAt: { gt: now } },
+        });
+        if (liveHolds >= 3) return null;
+
         const free =
           Number(current?.stockKg ?? 0) - (await heldKg(tx, product.id, now));
         if (free < roundedQuantity) return null;
@@ -500,29 +517,12 @@ export async function POST(
           currency:
             "INR",
 
-          shippingName:
-            guestName ||
-            "Customer",
-
-          shippingAddress:
-            shippingAddress ||
-            "To be updated",
-
-          shippingCity:
-            shippingCity ||
-            "Chopal",
-
-          shippingState:
-            shippingState ||
-            "Himachal Pradesh",
-
-          shippingPincode:
-            shippingPincode ||
-            "171211",
-
-          shippingPhone:
-            guestPhone ||
-            "0000000000",
+          shippingName: guestName,
+          shippingAddress,
+          shippingCity,
+          shippingState,
+          shippingPincode,
+          shippingPhone: guestPhone,
 
           items: {
             create: {
@@ -554,7 +554,7 @@ export async function POST(
           },
         },
       });
-      });
+      }, TX_OPTIONS);
 
     if (!order) {
       return NextResponse.json(

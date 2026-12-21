@@ -445,6 +445,15 @@ export async function POST(
     // was authorised.
     // --------------------------------------------------
 
+    // Authorized but not captured yet: the webhook will finish it. Do not tell
+    // the customer it failed, or they may pay twice.
+    if (razorpayPayment.status === "authorized") {
+      return NextResponse.json(
+        { success: false, pending: true, orderId: order.id },
+        { status: 202 }
+      );
+    }
+
     if (
       razorpayPayment.status !==
       "captured"
@@ -526,6 +535,16 @@ export async function POST(
     // --------------------------------------------------
 
     const result = await finalizePaidOrder(prisma, order.id, serverOrderId, paymentId);
+
+    if (result.outcome === "duplicate_payment") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Order ${result.order.orderNumber} was already paid. This second payment is marked for a refund.`,
+        },
+        { status: 409 }
+      );
+    }
 
     if (result.outcome === "refund_required") {
       console.error("[PAID_NEEDS_REFUND]", { orderNumber: result.order.orderNumber, paymentId });

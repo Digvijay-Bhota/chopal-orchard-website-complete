@@ -444,9 +444,25 @@ export default function AdminOrdersPage() {
           </p>
 
           {selectedOrder.refundRequired && (
+            <div>
             <p style={{ color: "#b00020", fontWeight: 700 }}>
               REFUND REQUIRED: {selectedOrder.refundReason}. Refund in the Razorpay dashboard.
             </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm("Have you already made this refund in Razorpay?")) return;
+                  const res = await fetch(`/api/orders/${selectedOrder.id}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ refundDone: true }),
+                  });
+                  if (res.ok) window.location.reload();
+                }}
+              >
+                Mark refund done
+              </button>
+            </div>
           )}
 
           {selectedOrder.paymentId && (

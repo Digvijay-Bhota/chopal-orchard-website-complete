@@ -48,7 +48,7 @@ function fakeDb(opts: {
   return { db, order, product };
 }
 
-const pay = (db: any, id = "pay1") => finalizePaidOrder(db, "o1", "rz1", id, NOW);
+const pay = (db: any, id = "pay1") => finalizePaidOrder(db, "o1", "rz1", id, () => NOW);
 
 test("takes stock once, however often the payment is reported", async () => {
   const f = fakeDb({ stock: 20, qty: 5 });
@@ -82,8 +82,13 @@ test("payment on a cancelled order is flagged for refund", async () => {
   assert.equal((await pay(f.db)).outcome, "refund_required");
 });
 
-test("a second, different payment is rejected", async () => {
+test("a second, different payment is flagged without harming the order", async () => {
   const f = fakeDb({ stock: 10, qty: 5 });
   await pay(f.db);
-  await assert.rejects(() => pay(f.db, "pay2"));
+  assert.equal((await pay(f.db, "pay2")).outcome, "duplicate_payment");
+  assert.equal((await pay(f.db, "pay2")).outcome, "duplicate_payment");
+  assert.equal(f.order.status, "PROCESSING");
+  assert.equal(f.order.razorpayPaymentId, "pay1");
+  assert.equal(f.order.refundReason.match(/pay2/g)!.length, 1);
+  assert.equal(f.product.stockKg, 5);
 });

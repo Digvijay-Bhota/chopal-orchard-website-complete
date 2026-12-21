@@ -241,6 +241,12 @@ export async function sendOrderConfirmationEmail({
         `,
       });
 
+    // Resend reports failures in the result instead of throwing.
+    if (emailResponse.error) {
+      console.error("[EMAIL_SEND_FAILED]", { orderNumber, error: emailResponse.error.name });
+      return;
+    }
+
     console.log(
       "[EMAIL_SENT_SUCCESS]",
       emailResponse
@@ -310,7 +316,7 @@ export async function sendOrderShippedEmail({
             </p>
 
             <p class="tracking-number">
-              ${trackingNumber}
+              ${escapeHtml(trackingNumber)}
             </p>
 
           </div>
@@ -318,7 +324,7 @@ export async function sendOrderShippedEmail({
         : "";
 
     const trackingButton =
-      trackingUrl
+      trackingUrl?.startsWith("https://")
         ? `
           <div
             style="
@@ -328,7 +334,7 @@ export async function sendOrderShippedEmail({
           >
 
             <a
-              href="${trackingUrl}"
+              href="${escapeHtml(trackingUrl)}"
               class="button"
             >
               Track Shipment
@@ -622,7 +628,7 @@ export async function sendOrderDeliveredEmail({
             </p>
 
             <p class="tracking-number">
-              ${trackingNumber}
+              ${escapeHtml(trackingNumber)}
             </p>
 
           </div>
