@@ -34,4 +34,8 @@ jobs:
 workflows:
   sample:
     jobs:
-      - build
+      - build:
+          # Production deploys run from main only.
+          filters:
+            branches:
+              only: main
