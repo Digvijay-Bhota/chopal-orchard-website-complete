@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
-import {
-  OrderStatus,
-  PaymentStatus,
-} from "@prisma/client";
+import { finalizePaidOrder } from "@/lib/orders";
 import { sendOrderConfirmationEmail } from "@/lib/email";
 
 // ==================================================
@@ -165,64 +162,6 @@ export async function POST(
     //
     // created_at is Unix time in seconds.
     // --------------------------------------------------
-
-    const createdAt =
-      Number(
-        eventData?.created_at
-      );
-
-    if (
-      !Number.isFinite(
-        createdAt
-      )
-    ) {
-      console.error(
-        "[WEBHOOK_ERROR] Missing or invalid created_at"
-      );
-
-      return NextResponse.json(
-        {
-          error:
-            "Invalid webhook timestamp",
-        },
-        { status: 400 }
-      );
-    }
-
-    const nowSeconds =
-      Math.floor(
-        Date.now() / 1000
-      );
-
-    const webhookAge =
-      nowSeconds -
-      createdAt;
-
-    // Reject events more than 5 minutes old.
-    // Also reject timestamps from the future by more
-    // than 60 seconds.
-    if (
-      webhookAge > 5 * 60 ||
-      webhookAge < -60
-    ) {
-      console.warn(
-        "[WEBHOOK_REPLAY_GUARD] Rejecting stale/future webhook",
-        {
-          event,
-          eventId,
-          createdAt,
-          webhookAge,
-        }
-      );
-
-      return NextResponse.json(
-        {
-          error:
-            "Webhook event is too old or has an invalid timestamp",
-        },
-        { status: 400 }
-      );
-    }
 
     console.log(
       "[WEBHOOK_RECEIVED]",
@@ -545,276 +484,19 @@ export async function POST(
     // 15. Atomically process payment
     // --------------------------------------------------
 
-    const result =
-      await prisma.$transaction(
-        async (tx) => {
-          // ------------------------------------------------
-          // Re-read order inside transaction.
-          // ------------------------------------------------
+    const result = await finalizePaidOrder(prisma, order.id, razorpayOrderId, razorpayPaymentId);
 
-          const currentOrder =
-            await tx.order.findUnique({
-              where: {
-                id:
-                  order.id,
-              },
-
-              include: {
-                items: true,
-              },
-            });
-
-          if (!currentOrder) {
-            throw new Error(
-              "Order no longer exists"
-            );
-          }
-
-          // ------------------------------------------------
-          // Already completed
-          //
-          // This is a safe duplicate webhook / verify call
-          // when the same payment ID was already recorded.
-          // ------------------------------------------------
-
-          if (
-            currentOrder.paymentStatus ===
-            PaymentStatus.COMPLETED
-          ) {
-            if (
-              currentOrder.razorpayPaymentId ===
-              razorpayPaymentId
-            ) {
-              return {
-                alreadyProcessed:
-                  true,
-
-                order:
-                  currentOrder,
-              };
-            }
-
-            throw new Error(
-              "Order has already been paid with a different payment"
-            );
-          }
-
-          // ------------------------------------------------
-          // Never process an already cancelled/refunded
-          // order as a normal successful payment.
-          // ------------------------------------------------
-
-          if (
-            currentOrder.status ===
-              OrderStatus.CANCELLED ||
-            currentOrder.status ===
-              OrderStatus.REFUNDED
-          ) {
-            console.error(
-              "[WEBHOOK_CANCELLED_ORDER_PAYMENT]",
-              {
-                orderId:
-                  currentOrder.id,
-                orderNumber:
-                  currentOrder.orderNumber,
-                status:
-                  currentOrder.status,
-                razorpayPaymentId,
-              }
-            );
-
-            // Throwing rolls back the transaction.
-            // The outer handler will return an error.
-            throw new Error(
-              "A captured payment was received for a cancelled or refunded order"
-            );
-          }
-
-          // ------------------------------------------------
-          // Only PENDING payment orders may become paid.
-          // ------------------------------------------------
-
-          if (
-            currentOrder.paymentStatus !==
-            PaymentStatus.PENDING
-          ) {
-            throw new Error(
-              `Order payment status is ${currentOrder.paymentStatus}`
-            );
-          }
-
-          // ------------------------------------------------
-          // Check payment reuse again inside transaction.
-          // ------------------------------------------------
-
-          const duplicatePayment =
-            await tx.order.findFirst({
-              where: {
-                razorpayPaymentId:
-                  razorpayPaymentId,
-
-                NOT: {
-                  id:
-                    currentOrder.id,
-                },
-              },
-
-              select: {
-                id: true,
-                orderNumber:
-                  true,
-              },
-            });
-
-          if (
-            duplicatePayment
-          ) {
-            throw new Error(
-              "Payment has already been used for another order"
-            );
-          }
-
-          // ------------------------------------------------
-          // Atomically mark payment completed
-          // ------------------------------------------------
-
-          const updateResult =
-            await tx.order.updateMany({
-              where: {
-                id:
-                  currentOrder.id,
-
-                razorpayOrderId:
-                  razorpayOrderId,
-
-                paymentStatus:
-                  PaymentStatus.PENDING,
-              },
-
-              data: {
-                status:
-                  OrderStatus.PROCESSING,
-
-                paymentStatus:
-                  PaymentStatus.COMPLETED,
-
-                paymentId:
-                  razorpayPaymentId,
-
-                razorpayPaymentId:
-                  razorpayPaymentId,
-
-                paymentMethod:
-                  "RAZORPAY",
-              },
-            });
-
-          if (
-            updateResult.count !==
-            1
-          ) {
-            throw new Error(
-              "Order payment state changed while webhook was processing"
-            );
-          }
-
-          // ------------------------------------------------
-          // Deduct stock exactly once
-          // ------------------------------------------------
-
-          for (
-            const item of
-              currentOrder.items
-          ) {
-            const quantity =
-              Number(
-                item.quantityKg
-              );
-
-            if (
-              !Number.isFinite(
-                quantity
-              ) ||
-              quantity <= 0
-            ) {
-              throw new Error(
-                `Invalid quantity for order item ${item.id}`
-              );
-            }
-
-            const stockUpdate =
-              await tx.product.updateMany(
-                {
-                  where: {
-                    id:
-                      item.productId,
-
-                    stockKg: {
-                      gte:
-                        quantity,
-                    },
-                  },
-
-                  data: {
-                    stockKg: {
-                      decrement:
-                        quantity,
-                    },
-                  },
-                }
-              );
-
-            if (
-              stockUpdate.count !==
-              1
-            ) {
-              throw new Error(
-                `Insufficient stock for product ${item.productId}`
-              );
-            }
-          }
-
-          // ------------------------------------------------
-          // Load final order
-          // ------------------------------------------------
-
-          const finalOrder =
-            await tx.order.findUnique({
-              where: {
-                id:
-                  currentOrder.id,
-              },
-
-              include: {
-                items: true,
-              },
-            });
-
-          if (!finalOrder) {
-            throw new Error(
-              "Failed to load updated order"
-            );
-          }
-
-          return {
-            alreadyProcessed:
-              false,
-
-            order:
-              finalOrder,
-          };
-        }
-      );
-
-    // --------------------------------------------------
-    // 16. Send confirmation email only once
-    //
-    // This is important because webhook and /verify can
-    // race with each other.
-    // --------------------------------------------------
+    if (result.outcome === "refund_required") {
+      // Recorded on the order. Answer 200 so Razorpay stops retrying.
+      console.error("[PAID_NEEDS_REFUND]", {
+        orderNumber: result.order.orderNumber,
+        razorpayPaymentId,
+      });
+      return NextResponse.json({ success: true, message: "Recorded for refund" });
+    }
 
     if (
-      !result.alreadyProcessed
+      result.outcome === "paid"
     ) {
       const completedOrder =
         result.order;
@@ -862,7 +544,7 @@ export async function POST(
     // --------------------------------------------------
 
     if (
-      result.alreadyProcessed
+      result.outcome === "already_paid"
     ) {
       console.log(
         `[WEBHOOK_SUCCESS] Already processed: ${result.order.orderNumber}`,
@@ -887,10 +569,10 @@ export async function POST(
       success: true,
 
       alreadyProcessed:
-        result.alreadyProcessed,
+        result.outcome === "already_paid",
 
       message:
-        result.alreadyProcessed
+        result.outcome === "already_paid"
           ? "Payment was already processed"
           : "Webhook processed successfully",
     });

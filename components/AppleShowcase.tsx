@@ -400,6 +400,9 @@ function ProductCard({
         // IMPORTANT: always use the Razorpay Order ID returned by our server.
         order_id: data.razorpayOrderId,
 
+        // Seconds. Matches the 15 minute stock hold on the server.
+        timeout: 900,
+
         prefill: {
           name: customer.guestName.trim(),
           email: customer.guestEmail.trim(),

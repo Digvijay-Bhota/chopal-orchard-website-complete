@@ -20,6 +20,8 @@ type Order = {
   orderNumber: string;
   status: string;
   paymentStatus: string;
+  refundRequired?: boolean;
+  refundReason?: string | null;
   paymentId: string | null;
   paymentMethod: string | null;
   subtotal: string | number;
@@ -440,6 +442,12 @@ export default function AdminOrdersPage() {
               {selectedOrder.paymentStatus}
             </strong>
           </p>
+
+          {selectedOrder.refundRequired && (
+            <p style={{ color: "#b00020", fontWeight: 700 }}>
+              REFUND REQUIRED: {selectedOrder.refundReason}. Refund in the Razorpay dashboard.
+            </p>
+          )}
 
           {selectedOrder.paymentId && (
             <p>
@@ -1007,6 +1015,12 @@ export default function AdminOrdersPage() {
                     Payment:{" "}
                     {order.paymentStatus}
                   </p>
+
+                  {order.refundRequired && (
+                    <p style={{ color: "#b00020", fontWeight: 700 }}>
+                      REFUND REQUIRED: {order.refundReason}. Refund in the Razorpay dashboard.
+                    </p>
+                  )}
 
                   <p>
                     Total:{" "}

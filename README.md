@@ -103,6 +103,12 @@ GOOGLE_CLIENT_ID="..."
 GOOGLE_CLIENT_SECRET="..."
 ```
 
+Also set `EMAIL_FROM` to a sender on a domain verified in Resend, for example
+`Your Shop <orders@your-domain>`. Without it customers will not receive email.
+
+SQL changes for existing databases are in `prisma/sql/`; apply them by hand
+before deploying the code that needs them.
+
 ### 3. Database Setup
 
 ```bash

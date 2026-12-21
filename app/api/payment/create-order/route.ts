@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { prisma } from "@/lib/prisma";
+import { HOLD_MINUTES, heldKg, lockProduct } from "@/lib/orders";
 
 // ==================================================
 // HELPERS
@@ -301,14 +302,11 @@ export async function POST(
       );
 
     if (
-      !product.isPreOrder &&
-      (
-        !Number.isFinite(
+      !Number.isFinite(
           availableStock
         ) ||
         availableStock <
           roundedQuantity
-      )
     ) {
       return NextResponse.json(
         {
@@ -447,8 +445,20 @@ export async function POST(
     // We do NOT mark the order as paid here.
     // --------------------------------------------------
 
+    // Check and reserve under a row lock, so two buyers cannot both get the last box.
     const order =
-      await prisma.order.create({
+      await prisma.$transaction(async (tx) => {
+        await lockProduct(tx, product.id);
+        const current = await tx.product.findUnique({
+          where: { id: product.id },
+          select: { stockKg: true },
+        });
+        const now = new Date();
+        const free =
+          Number(current?.stockKg ?? 0) - (await heldKg(tx, product.id, now));
+        if (free < roundedQuantity) return null;
+
+        return tx.order.create({
         data: {
           orderNumber,
 
@@ -472,6 +482,9 @@ export async function POST(
 
           razorpayPaymentId:
             null,
+
+          holdExpiresAt:
+            new Date(now.getTime() + HOLD_MINUTES * 60_000),
 
           paymentMethod:
             "RAZORPAY",
@@ -541,6 +554,14 @@ export async function POST(
           },
         },
       });
+      });
+
+    if (!order) {
+      return NextResponse.json(
+        { error: "Not enough stock is available right now. Try a smaller quantity or try again later." },
+        { status: 409 }
+      );
+    }
 
     // --------------------------------------------------
     // 16. Return only what the checkout needs

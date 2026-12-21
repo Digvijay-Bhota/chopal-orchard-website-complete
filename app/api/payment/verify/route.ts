@@ -2,10 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import Razorpay from "razorpay";
 import { prisma } from "@/lib/prisma";
-import {
-  PaymentStatus,
-  OrderStatus,
-} from "@prisma/client";
+import { finalizePaidOrder } from "@/lib/orders";
 import { sendOrderConfirmationEmail } from "@/lib/email";
 
 // Prevents Next.js from evaluating this route statically
@@ -528,243 +525,21 @@ export async function POST(
     // 14. Process payment atomically
     // --------------------------------------------------
 
-    const result =
-      await prisma.$transaction(
-        async (tx) => {
-          // ------------------------------------------------
-          // Re-read the order inside the transaction.
-          //
-          // This protects the final state transition from
-          // races between simultaneous verification requests.
-          // ------------------------------------------------
+    const result = await finalizePaidOrder(prisma, order.id, serverOrderId, paymentId);
 
-          const currentOrder =
-            await tx.order.findUnique({
-              where: {
-                id: order.id,
-              },
-
-              include: {
-                items: true,
-              },
-            });
-
-          if (!currentOrder) {
-            throw new Error(
-              "Order no longer exists"
-            );
-          }
-
-          // ------------------------------------------------
-          // Already completed
-          // ------------------------------------------------
-
-          if (
-            currentOrder.paymentStatus ===
-            PaymentStatus.COMPLETED
-          ) {
-            // If this exact payment was already recorded,
-            // this is a safe idempotent retry.
-
-            if (
-              currentOrder.razorpayPaymentId ===
-              paymentId
-            ) {
-              return {
-                alreadyProcessed:
-                  true,
-
-                order:
-                  currentOrder,
-              };
-            }
-
-            // A different payment must never overwrite
-            // the payment already attached to this order.
-
-            throw new Error(
-              "Order has already been paid with a different payment"
-            );
-          }
-
-          // ------------------------------------------------
-          // Only pending payment orders may become paid.
-          // ------------------------------------------------
-
-          if (
-            currentOrder.paymentStatus !==
-            PaymentStatus.PENDING
-          ) {
-            throw new Error(
-              `Order payment status is ${currentOrder.paymentStatus}`
-            );
-          }
-
-          // ------------------------------------------------
-          // Ensure payment ID isn't already attached
-          // inside the transaction.
-          // ------------------------------------------------
-
-          const duplicatePayment =
-            await tx.order.findFirst({
-              where: {
-                razorpayPaymentId:
-                  paymentId,
-
-                NOT: {
-                  id: currentOrder.id,
-                },
-              },
-
-              select: {
-                id: true,
-                orderNumber: true,
-              },
-            });
-
-          if (duplicatePayment) {
-            throw new Error(
-              "Payment has already been used for another order"
-            );
-          }
-
-          // ------------------------------------------------
-          // Mark payment completed
-          // ------------------------------------------------
-
-          const updateResult =
-            await tx.order.updateMany({
-              where: {
-                id:
-                  currentOrder.id,
-
-                paymentStatus:
-                  PaymentStatus.PENDING,
-
-                razorpayOrderId:
-                  serverOrderId,
-              },
-
-              data: {
-                status:
-                  OrderStatus.PROCESSING,
-
-                paymentStatus:
-                  PaymentStatus.COMPLETED,
-
-                paymentId:
-                  paymentId,
-
-                razorpayPaymentId:
-                  paymentId,
-
-                paymentMethod:
-                  "RAZORPAY",
-              },
-            });
-
-          if (
-            updateResult.count !==
-            1
-          ) {
-            throw new Error(
-              "Order payment state changed while verification was processing"
-            );
-          }
-
-          // ------------------------------------------------
-          // Deduct stock exactly once
-          // ------------------------------------------------
-
-          for (
-            const item of
-              currentOrder.items
-          ) {
-            const quantity =
-              Number(
-                item.quantityKg
-              );
-
-            if (
-              !Number.isFinite(
-                quantity
-              ) ||
-              quantity <= 0
-            ) {
-              throw new Error(
-                `Invalid quantity for order item ${item.id}`
-              );
-            }
-
-            const stockUpdate =
-              await tx.product.updateMany(
-                {
-                  where: {
-                    id:
-                      item.productId,
-
-                    stockKg: {
-                      gte: quantity,
-                    },
-                  },
-
-                  data: {
-                    stockKg: {
-                      decrement:
-                        quantity,
-                    },
-                  },
-                }
-              );
-
-            if (
-              stockUpdate.count !==
-              1
-            ) {
-              throw new Error(
-                `Insufficient stock for product ${item.productId}`
-              );
-            }
-          }
-
-          // ------------------------------------------------
-          // Return the updated order
-          // ------------------------------------------------
-
-          const finalOrder =
-            await tx.order.findUnique({
-              where: {
-                id:
-                  currentOrder.id,
-              },
-
-              include: {
-                items: true,
-              },
-            });
-
-          if (!finalOrder) {
-            throw new Error(
-              "Failed to load updated order"
-            );
-          }
-
-          return {
-            alreadyProcessed:
-              false,
-
-            order:
-              finalOrder,
-          };
-        }
+    if (result.outcome === "refund_required") {
+      console.error("[PAID_NEEDS_REFUND]", { orderNumber: result.order.orderNumber, paymentId });
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Your payment was received but we could not fulfil order ${result.order.orderNumber}. It is marked for a refund; please keep this order number.`,
+        },
+        { status: 409 }
       );
-
-    // --------------------------------------------------
-    // 15. Send confirmation email only once
-    // --------------------------------------------------
+    }
 
     if (
-      !result.alreadyProcessed
+      result.outcome === "paid"
     ) {
       const completedOrder =
         result.order;
@@ -805,10 +580,10 @@ export async function POST(
       success: true,
 
       alreadyProcessed:
-        result.alreadyProcessed,
+        result.outcome === "already_paid",
 
       message:
-        result.alreadyProcessed
+        result.outcome === "already_paid"
           ? "Payment was already verified"
           : "Payment verified successfully",
 
