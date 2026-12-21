@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient, NotificationType } from "@prisma/client";
+import { NotificationType } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/admin";
 import sgMail from "@sendgrid/mail";
 import twilio from "twilio";
 import { z } from "zod";
-
-const prisma = new PrismaClient();
 
 if (process.env.SENDGRID_API_KEY) {
   sgMail.setApiKey(process.env.SENDGRID_API_KEY);
@@ -24,6 +24,9 @@ const notificationSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const authError = await requireAdmin(request);
+    if (authError) return authError;
+
     const json = await request.json();
     const validated = notificationSchema.parse(json);
 
@@ -36,7 +39,7 @@ export async function POST(request: NextRequest) {
           to: validated.recipient,
           from: process.env.SENDGRID_FROM_EMAIL || "orders@chopalorchard.com",
           subject: validated.subject || "Chopal Apple Orchard Update",
-          html: `<p>${validated.body}</p>`,
+          text: validated.body,
         });
       } else {
         dispatchStatus = "SIMULATED";
@@ -78,7 +81,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, log }, { status: 200 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 });
+      return NextResponse.json({ error: "Validation failed" }, { status: 400 });
     }
     console.error("Notification Dispatch Error:", error);
     return NextResponse.json({ error: "Failed to send notification" }, { status: 500 });

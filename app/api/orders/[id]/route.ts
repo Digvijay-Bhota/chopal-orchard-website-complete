@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
+import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import {
   OrderStatus,
@@ -15,39 +15,6 @@ type RouteContext = {
     id: string;
   };
 };
-
-// ==================================================
-// ADMIN AUTH CHECK
-// ==================================================
-
-async function requireAdmin(
-  request: NextRequest
-) {
-  const token = await getToken({
-    req: request,
-    secret: process.env.NEXTAUTH_SECRET,
-  });
-
-  if (!token) {
-    return NextResponse.json(
-      {
-        error: "Authentication required",
-      },
-      { status: 401 }
-    );
-  }
-
-  if (token.role !== "ADMIN") {
-    return NextResponse.json(
-      {
-        error: "Admin access required",
-      },
-      { status: 403 }
-    );
-  }
-
-  return null;
-}
 
 // ==================================================
 // GET — Fetch one order for customer tracking

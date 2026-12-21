@@ -3,8 +3,7 @@
 /**
  * TraceabilityLookup.tsx
  * ───────────────────────────────────────────────
- * Batch verification & traceability search tool.
- * Integrated with live Next.js API Routes (`/api/traceability`).
+ * Batch lookup, backed by `/api/traceability`.
  */
 
 import { useState, useCallback } from "react";
@@ -12,175 +11,25 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
   QrCode,
-  CheckCircle2,
   XCircle,
   Calendar,
   MapPin,
   User,
-  Mountain,
-  Thermometer,
-  Droplets,
-  Wind,
-  Clock,
-  Package,
-  Truck,
   Share2,
-  Download,
   Loader2,
-  TreePine,
   ShieldCheck,
-  Camera,
-  Building2,
 } from "lucide-react";
 
 // ─── Types ─────────────────────────────────────
 interface TraceabilityResult {
   batchCode: string;
-  type?: string;
-  productName?: string;
-  productVariety?: string;
-  harvestDate?: string;
-  treeBlock?: string;
-  farmerName?: string;
-  farmerNotes?: string;
-  altitudeMeters?: number;
-  weatherAtHarvest?: {
-    temperature: number;
-    humidity: number;
-    windSpeed: number;
-    condition: string;
-  };
-  pickedBy?: string[];
-  packedDate?: string;
-  packedBy?: string;
-  coldStorageDays?: number;
-  certifications?: string[];
-  images?: string[];
-  isVerified?: boolean;
-  verifiedAt?: string;
-  journey?: JourneyStep[];
-  details?: {
-    companyName?: string;
-    contactName?: string;
-    varieties?: string[];
-    annualVolumeKg?: number;
-  };
-  status?: string;
-}
-
-interface JourneyStep {
-  stage: string;
-  date: string;
-  location: string;
-  description: string;
-  completed: boolean;
-  icon: string;
-}
-
-// ─── Mock Data Fallback ────────────────────────
-const MOCK_RESULTS: Record<string, TraceabilityResult> = {
-  "CHP-2025-RD-001": {
-    batchCode: "CHP-2025-RD-001",
-    productName: "Royal Delicious",
-    productVariety: "Royal Delicious",
-    harvestDate: "2025-09-12",
-    treeBlock: "Block-A, Rows 12-18",
-    farmerName: "Ramesh Thakur",
-    farmerNotes:
-      "Perfect harvest day — morning dew had just evaporated. Sugar content tested at 14.2 Brix.",
-    altitudeMeters: 2400,
-    weatherAtHarvest: {
-      temperature: 12,
-      humidity: 72,
-      windSpeed: 5,
-      condition: "Clear Morning",
-    },
-    pickedBy: ["Ramesh Thakur", "Sunita Devi"],
-    packedDate: "2025-09-13",
-    packedBy: "Sunita Devi",
-    coldStorageDays: 2,
-    certifications: ["Organic Certified", "GI Tagged"],
-    images: [
-      "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?q=80&w=600",
-      "https://images.unsplash.com/photo-1570913149827-d2ac84ab3f9a?q=80&w=600",
-    ],
-    isVerified: true,
-    verifiedAt: "2025-09-13T08:30:00Z",
-    journey: [
-      {
-        stage: "Blossom",
-        date: "2025-04-15",
-        location: "Block-A, Chopal Orchard",
-        description: "Trees in full bloom.",
-        completed: true,
-        icon: "flower",
-      },
-      {
-        stage: "Harvest",
-        date: "2025-09-12",
-        location: "Block-A, Rows 12-18",
-        description: "Hand-picked at peak ripeness.",
-        completed: true,
-        icon: "pick",
-      },
-      {
-        stage: "Delivery",
-        date: "2025-09-15",
-        location: "En Route to Customer",
-        description: "Dispatched via temperature-controlled transport.",
-        completed: true,
-        icon: "truck",
-      },
-    ],
-  },
-};
-
-const JOURNEY_ICONS: Record<string, React.ReactNode> = {
-  flower: <TreePine className="w-4 h-4" />,
-  sprout: <TreePine className="w-4 h-4" />,
-  pick: <Calendar className="w-4 h-4" />,
-  package: <Package className="w-4 h-4" />,
-  snowflake: <Thermometer className="w-4 h-4" />,
-  truck: <Truck className="w-4 h-4" />,
-};
-
-function JourneyTimeline({ journey }: { journey: JourneyStep[] }) {
-  return (
-    <div className="relative">
-      <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-slate-200" />
-      <div className="space-y-6">
-        {journey.map((step, index) => (
-          <motion.div
-            key={step.stage}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: index * 0.15, duration: 0.5 }}
-            className="relative flex items-start gap-4"
-          >
-            <div
-              className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                step.completed ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500"
-              }`}
-            >
-              {JOURNEY_ICONS[step.icon] || <Clock className="w-4 h-4" />}
-            </div>
-            <div className="flex-1 pt-1">
-              <div className="flex items-center gap-2 mb-1">
-                <h4 className="font-semibold text-slate-900 text-sm">{step.stage}</h4>
-                {step.completed && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
-              </div>
-              <p className="text-slate-500 text-xs mb-1">{step.date}</p>
-              <p className="text-slate-600 text-sm leading-relaxed">{step.description}</p>
-              <div className="flex items-center gap-1 mt-1">
-                <MapPin className="w-3 h-3 text-slate-400" />
-                <span className="text-slate-400 text-xs">{step.location}</span>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
+  productName: string;
+  productVariety: string;
+  harvestDate: string;
+  treeBlock: string;
+  farmerNotes?: string | null;
+  images: string[];
+  isVerified: boolean;
 }
 
 export default function TraceabilityLookup() {
@@ -193,7 +42,7 @@ export default function TraceabilityLookup() {
   const handleSearch = useCallback(async () => {
     const cleanCode = batchCode.trim().toUpperCase();
     if (!cleanCode) {
-      setError("Please enter a batch code or inquiry number");
+      setError("Please enter a batch code");
       return;
     }
 
@@ -202,31 +51,17 @@ export default function TraceabilityLookup() {
     setResult(null);
 
     try {
-      // 1. Live Fetch from backend API Route
       const response = await fetch(`/api/traceability?batchCode=${encodeURIComponent(cleanCode)}`);
       const data = await response.json();
 
       if (response.ok) {
         setResult(data);
       } else {
-        // Fallback to local mock array if API has no entry
-        if (MOCK_RESULTS[cleanCode]) {
-          setResult(MOCK_RESULTS[cleanCode]);
-        } else {
-          setError(
-            data.error ||
-              `No record found with code "${cleanCode}". Please check your code and try again.`
-          );
-        }
+        setError(data.error || "No batch found with that code.");
       }
     } catch (err) {
       console.error("Verification connection error:", err);
-      // Failover mock search
-      if (MOCK_RESULTS[cleanCode]) {
-        setResult(MOCK_RESULTS[cleanCode]);
-      } else {
-        setError(`Failed to verify "${cleanCode}". Please check server connection.`);
-      }
+      setError("Could not check that code. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -236,7 +71,7 @@ export default function TraceabilityLookup() {
     if (navigator.share && result) {
       navigator.share({
         title: `Chopal Orchard — ${result.batchCode}`,
-        text: `Verify authenticity: ${result.productName || "B2B Inquiry"} (${result.batchCode}).`,
+        text: `${result.productName} batch ${result.batchCode}`,
         url: window.location.href,
       });
     }
@@ -263,7 +98,7 @@ export default function TraceabilityLookup() {
             Trace Your Apples
           </h2>
           <p className="text-slate-600 text-lg max-w-2xl mx-auto leading-relaxed">
-            Enter the batch code or B2B inquiry number from your box to see the complete journey.
+            Enter the batch code from your box to see its harvest record.
           </p>
         </motion.div>
 
@@ -277,7 +112,7 @@ export default function TraceabilityLookup() {
         >
           <div className="relative">
             <label htmlFor="batchSearchInput" className="sr-only">
-              Batch Code or Inquiry Number
+              Batch Code
             </label>
             <div className="absolute left-4 top-1/2 -translate-y-1/2">
               <QrCode className="w-5 h-5 text-slate-400" />
@@ -289,7 +124,7 @@ export default function TraceabilityLookup() {
               value={batchCode}
               onChange={(e) => setBatchCode(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Enter code (e.g. CHP-B2B-244001 or CHP-2025-RD-001)"
+              placeholder="Enter batch code"
               className="w-full pl-12 pr-32 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition-all duration-300 text-sm font-medium"
             />
             <button
@@ -335,12 +170,10 @@ export default function TraceabilityLookup() {
                   </div>
                   <div>
                     <h3 className="text-emerald-900 font-bold text-lg">
-                      {result.type === "B2B_INQUIRY"
-                        ? "Authentic B2B Trade Inquiry"
-                        : "Authentic Harvest Batch"}
+                      {result.isVerified ? "Verified Harvest Batch" : "Harvest Batch Record"}
                     </h3>
                     <p className="text-emerald-700 text-sm">
-                      Verified Reference: {result.batchCode}
+                      Batch code: {result.batchCode}
                     </p>
                   </div>
                 </div>
@@ -355,72 +188,16 @@ export default function TraceabilityLookup() {
                 </div>
               </div>
 
-              {/* B2B Inquiry Specific Layout */}
-              {result.type === "B2B_INQUIRY" ? (
-                <div className="bg-slate-50 border border-slate-200 rounded-3xl p-8 max-w-2xl mx-auto text-left shadow-sm">
-                  <div className="flex items-center gap-3 mb-6 border-b border-slate-200 pb-4">
-                    <Building2 className="w-6 h-6 text-emerald-600" />
-                    <div>
-                      <h3 className="font-serif text-2xl font-bold text-slate-900">
-                        Inquiry Details
-                      </h3>
-                      <p className="text-xs text-slate-500 font-mono">
-                        Reference Number: {result.batchCode}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <p className="text-xs text-slate-500 uppercase font-semibold">
-                        Company Name
-                      </p>
-                      <p className="text-base font-bold text-slate-800">
-                        {result.details?.companyName || "N/A"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500 uppercase font-semibold">
-                        Contact Person
-                      </p>
-                      <p className="text-base font-bold text-slate-800">
-                        {result.details?.contactName || "N/A"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500 uppercase font-semibold">
-                        Current Status
-                      </p>
-                      <span className="inline-block mt-1 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">
-                        {result.status || "PROCESSING"}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500 uppercase font-semibold">
-                        Submitted On
-                      </p>
-                      <p className="text-sm font-semibold text-slate-700">
-                        {result.harvestDate
-                          ? new Date(result.harvestDate).toLocaleDateString("en-IN", {
-                              dateStyle: "medium",
-                            })
-                          : "Recently"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                /* Standard Harvest Batch Layout */
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <div className="space-y-6">
                     <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
                       <div className="flex items-start justify-between mb-4">
                         <div>
                           <span className="text-emerald-700 text-xs font-semibold uppercase tracking-wider">
-                            {result.productVariety || "Apple Variety"}
+                            {result.productVariety}
                           </span>
                           <h3 className="font-serif text-2xl font-bold text-slate-900 mt-1">
-                            {result.productName || "Fresh Himalayan Apple"}
+                            {result.productName}
                           </h3>
                         </div>
                         <span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">
@@ -447,7 +224,7 @@ export default function TraceabilityLookup() {
                           <div>
                             <p className="text-slate-500 text-xs">Tree Block</p>
                             <p className="text-slate-900 font-semibold text-sm">
-                              {result.treeBlock || "Block-A"}
+                              {result.treeBlock}
                             </p>
                           </div>
                         </div>
@@ -481,41 +258,11 @@ export default function TraceabilityLookup() {
                       </div>
                     )}
 
-                    {result.journey && (
-                      <div className="bg-white rounded-2xl p-6 border border-slate-200">
-                        <h4 className="text-slate-900 font-semibold text-sm mb-6 flex items-center gap-2">
-                          <Truck className="w-4 h-4 text-emerald-600" />
-                          Complete Journey
-                        </h4>
-                        <JourneyTimeline journey={result.journey} />
-                      </div>
-                    )}
                   </div>
                 </div>
-              )}
             </motion.div>
           )}
         </AnimatePresence>
-
-        {!result && !loading && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="text-center mt-8"
-          >
-            <p className="text-slate-400 text-sm">
-              Try demo code:{" "}
-              <button
-                type="button"
-                onClick={() => setBatchCode("CHP-2025-RD-001")}
-                className="text-emerald-600 font-semibold hover:underline"
-              >
-                CHP-2025-RD-001
-              </button>
-            </p>
-          </motion.div>
-        )}
       </div>
     </section>
   );

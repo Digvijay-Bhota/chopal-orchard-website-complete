@@ -71,13 +71,13 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: error.errors[0]?.message || "Validation failed" },
         { status: 400 }
       );
     }
     console.error("Booking API Error:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to process booking reservation" },
+      { error: "Failed to process booking reservation. Please try again." },
       { status: 500 }
     );
   }

@@ -902,10 +902,7 @@ export async function POST(
 
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Webhook handler failed",
+        error: "Webhook handler failed",
       },
       { status: 500 }
     );

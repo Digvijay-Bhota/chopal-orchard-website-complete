@@ -835,9 +835,7 @@ export async function POST(
         success: false,
 
         error:
-          error instanceof Error
-            ? error.message
-            : "Verification failed",
+          "We could not verify your payment. If money was debited, please contact us with your order number.",
       },
       { status: 500 }
     );

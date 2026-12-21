@@ -344,7 +344,7 @@ export default function B2BInquiryForm() {
       setSubmitted(true);
     } catch (err: any) {
       console.error("B2B Submission Error:", err);
-      setApiError(err.message || "An unexpected error occurred while saving your inquiry.");
+      setApiError((err instanceof TypeError ? "" : err.message) || "An unexpected error occurred while saving your inquiry.");
     } finally {
       setSubmitting(false);
     }

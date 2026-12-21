@@ -45,7 +45,7 @@ export default function EcoTourismBooking() {
       setSubmitted(true);
     } catch (err: any) {
       console.error("Booking Error:", err);
-      setError(err.message || "Something went wrong while booking.");
+      setError((err instanceof TypeError ? "" : err.message) || "Something went wrong while booking.");
     } finally {
       setLoading(false);
     }
