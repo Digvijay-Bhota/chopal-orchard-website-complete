@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { allow } from "@/lib/rateLimit";
 
 const handler = NextAuth({
   providers: [
@@ -19,7 +20,13 @@ const handler = NextAuth({
         },
       },
 
-      async authorize(credentials) {
+      async authorize(credentials, req) {
+        // Slow down password guessing.
+        const ip = String(req.headers?.["x-real-ip"] || req.headers?.["x-forwarded-for"] || "unknown");
+        if (!(await allow(`login:${ip.split(",")[0].trim()}`, 10, 15 * 60))) {
+          return null;
+        }
+
         if (!credentials?.email || !credentials?.password) {
           return null;
         }

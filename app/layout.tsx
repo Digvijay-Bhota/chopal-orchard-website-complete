@@ -68,7 +68,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="font-sans antialiased bg-mist-50 text-mist-900" suppressHydrationWarning>
-        {children}
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:rounded"
+        >
+          Skip to content
+        </a>
+        <div id="content">{children}</div>
         <footer className="px-6 py-8 text-center text-sm bg-mist-950 text-mist-300">
           <nav aria-label="Policies" className="flex flex-wrap justify-center gap-4">
             {["Contact", "Shipping", "Refund", "Privacy", "Terms"].map((page) => (

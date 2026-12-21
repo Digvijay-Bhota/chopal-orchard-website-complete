@@ -83,10 +83,10 @@ export default function EcoTourismBooking() {
           <form onSubmit={handleSubmit} className="bg-mist-50 p-6 md:p-8 rounded-3xl border border-mist-200 max-w-xl mx-auto space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="text-left space-y-1">
-                <label className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
+                <label htmlFor="tour-name" className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
                   <User className="w-4 h-4 text-ruby-700" /> Full Name
                 </label>
-                <input
+                <input id="tour-name"
                   type="text"
                   required
                   value={guestName}
@@ -97,10 +97,10 @@ export default function EcoTourismBooking() {
               </div>
 
               <div className="text-left space-y-1">
-                <label className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
+                <label htmlFor="tour-phone" className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
                   <Phone className="w-4 h-4 text-ruby-700" /> Phone Number
                 </label>
-                <input
+                <input id="tour-phone"
                   type="tel"
                   required
                   value={guestPhone}
@@ -112,10 +112,10 @@ export default function EcoTourismBooking() {
             </div>
 
             <div className="text-left space-y-1">
-              <label className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
+              <label htmlFor="tour-email" className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
                 <Mail className="w-4 h-4 text-ruby-700" /> Email Address
               </label>
-              <input
+              <input id="tour-email"
                 type="email"
                 required
                 value={guestEmail}
@@ -127,10 +127,10 @@ export default function EcoTourismBooking() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="text-left space-y-1">
-                <label className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
+                <label htmlFor="tour-date" className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-ruby-700" /> Visit Date
                 </label>
-                <input
+                <input id="tour-date"
                   type="date"
                   required
                   value={selectedDate}
@@ -141,10 +141,10 @@ export default function EcoTourismBooking() {
               </div>
 
               <div className="text-left space-y-1">
-                <label className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
+                <label htmlFor="tour-slot" className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-ruby-700" /> Time Slot
                 </label>
-                <select
+                <select id="tour-slot"
                   value={tourSlot}
                   onChange={(e) => setTourSlot(e.target.value)}
                   className="w-full px-3 py-3 rounded-xl border border-mist-300 bg-white text-mist-900 text-sm focus:outline-none focus:ring-2 focus:ring-ruby-600"
@@ -156,10 +156,10 @@ export default function EcoTourismBooking() {
               </div>
 
               <div className="text-left space-y-1">
-                <label className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
+                <label htmlFor="tour-guests" className="text-xs font-semibold text-mist-700 flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-ruby-700" /> Guests
                 </label>
-                <input
+                <input id="tour-guests"
                   type="number"
                   min="1"
                   max="20"

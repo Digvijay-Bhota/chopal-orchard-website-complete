@@ -368,12 +368,13 @@ export default function B2BInquiryForm() {
     <div className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-companyName" className="block text-mist-700 text-sm font-medium mb-2">
             Company Name <span className="text-ruby-500">*</span>
           </label>
           <div className="relative">
             <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist-400" />
             <input
+              id="b2b-companyName"
               type="text"
               value={formData.companyName}
               onChange={(e) => updateField("companyName", e.target.value)}
@@ -393,12 +394,13 @@ export default function B2BInquiryForm() {
         </div>
 
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-contactName" className="block text-mist-700 text-sm font-medium mb-2">
             Contact Person <span className="text-ruby-500">*</span>
           </label>
           <div className="relative">
             <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist-400" />
             <input
+              id="b2b-contactName"
               type="text"
               value={formData.contactName}
               onChange={(e) => updateField("contactName", e.target.value)}
@@ -418,12 +420,13 @@ export default function B2BInquiryForm() {
         </div>
 
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-email" className="block text-mist-700 text-sm font-medium mb-2">
             Email Address <span className="text-ruby-500">*</span>
           </label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist-400" />
             <input
+              id="b2b-email"
               type="email"
               value={formData.email}
               onChange={(e) => updateField("email", e.target.value)}
@@ -443,12 +446,13 @@ export default function B2BInquiryForm() {
         </div>
 
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-phone" className="block text-mist-700 text-sm font-medium mb-2">
             Phone Number <span className="text-ruby-500">*</span>
           </label>
           <div className="relative">
             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist-400" />
             <input
+              id="b2b-phone"
               type="tel"
               value={formData.phone}
               onChange={(e) => updateField("phone", e.target.value)}
@@ -469,12 +473,13 @@ export default function B2BInquiryForm() {
       </div>
 
       <div>
-        <label className="block text-mist-700 text-sm font-medium mb-2">
+        <label htmlFor="b2b-designation" className="block text-mist-700 text-sm font-medium mb-2">
           Designation (Optional)
         </label>
         <div className="relative">
           <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist-400" />
           <input
+              id="b2b-designation"
             type="text"
             value={formData.designation}
             onChange={(e) => updateField("designation", e.target.value)}
@@ -532,12 +537,13 @@ export default function B2BInquiryForm() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-annualVolumeKg" className="block text-mist-700 text-sm font-medium mb-2">
             Annual Volume (kg) <span className="text-ruby-500">*</span>
           </label>
           <div className="relative">
             <Weight className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist-400" />
             <input
+              id="b2b-annualVolumeKg"
               type="number"
               value={formData.annualVolumeKg}
               onChange={(e) => updateField("annualVolumeKg", e.target.value)}
@@ -557,12 +563,13 @@ export default function B2BInquiryForm() {
         </div>
 
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-targetPrice" className="block text-mist-700 text-sm font-medium mb-2">
             Target Price / kg (₹) <span className="text-mist-400">(Optional)</span>
           </label>
           <div className="relative">
             <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist-400" />
             <input
+              id="b2b-targetPrice"
               type="number"
               value={formData.targetPrice}
               onChange={(e) => updateField("targetPrice", e.target.value)}
@@ -615,12 +622,13 @@ export default function B2BInquiryForm() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-deliveryCity" className="block text-mist-700 text-sm font-medium mb-2">
             City <span className="text-ruby-500">*</span>
           </label>
           <div className="relative">
             <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist-400" />
             <input
+              id="b2b-deliveryCity"
               type="text"
               value={formData.deliveryCity}
               onChange={(e) => updateField("deliveryCity", e.target.value)}
@@ -637,10 +645,11 @@ export default function B2BInquiryForm() {
           )}
         </div>
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-deliveryState" className="block text-mist-700 text-sm font-medium mb-2">
             State <span className="text-ruby-500">*</span>
           </label>
           <input
+              id="b2b-deliveryState"
             type="text"
             value={formData.deliveryState}
             onChange={(e) => updateField("deliveryState", e.target.value)}
@@ -656,10 +665,11 @@ export default function B2BInquiryForm() {
           )}
         </div>
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-deliveryPincode" className="block text-mist-700 text-sm font-medium mb-2">
             PIN Code <span className="text-ruby-500">*</span>
           </label>
           <input
+              id="b2b-deliveryPincode"
             type="text"
             value={formData.deliveryPincode}
             onChange={(e) => updateField("deliveryPincode", e.target.value)}
@@ -724,10 +734,11 @@ export default function B2BInquiryForm() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-deliveryFrequency" className="block text-mist-700 text-sm font-medium mb-2">
             Delivery Frequency <span className="text-ruby-500">*</span>
           </label>
           <select
+              id="b2b-deliveryFrequency"
             value={formData.deliveryFrequency}
             onChange={(e) => updateField("deliveryFrequency", e.target.value)}
             className="w-full px-4 py-3 bg-mist-50 border border-mist-200 rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-ruby-500/10 focus:border-ruby-400 transition-all appearance-none"
@@ -741,12 +752,13 @@ export default function B2BInquiryForm() {
         </div>
 
         <div>
-          <label className="block text-mist-700 text-sm font-medium mb-2">
+          <label htmlFor="b2b-contractMonths" className="block text-mist-700 text-sm font-medium mb-2">
             Contract Duration (months) <span className="text-ruby-500">*</span>
           </label>
           <div className="relative">
             <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist-400" />
             <input
+              id="b2b-contractMonths"
               type="number"
               value={formData.contractMonths}
               onChange={(e) => updateField("contractMonths", e.target.value)}
@@ -766,10 +778,11 @@ export default function B2BInquiryForm() {
       </div>
 
       <div>
-        <label className="block text-mist-700 text-sm font-medium mb-2">
+        <label htmlFor="b2b-startDate" className="block text-mist-700 text-sm font-medium mb-2">
           Preferred Start Date <span className="text-ruby-500">*</span>
         </label>
         <input
+              id="b2b-startDate"
           type="date"
           value={formData.startDate}
           onChange={(e) => updateField("startDate", e.target.value)}
@@ -786,13 +799,14 @@ export default function B2BInquiryForm() {
       </div>
 
       <div>
-        <label className="block text-mist-700 text-sm font-medium mb-2">
+        <label htmlFor="b2b-specialRequirements" className="block text-mist-700 text-sm font-medium mb-2">
           Special Requirements{" "}
           <span className="text-mist-400">(Optional)</span>
         </label>
         <div className="relative">
           <FileText className="absolute left-3 top-3 w-4 h-4 text-mist-400" />
           <textarea
+              id="b2b-specialRequirements"
             value={formData.specialRequirements}
             onChange={(e) => updateField("specialRequirements", e.target.value)}
             placeholder="Any specific requirements: custom labeling, temperature requirements, etc."

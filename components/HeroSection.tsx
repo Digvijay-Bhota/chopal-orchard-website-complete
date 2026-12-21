@@ -169,9 +169,9 @@ export default function HeroSection() {
               <Mountain className="w-5 h-5 text-mist-50" />
             </div>
             <div>
-              <h1 className="font-serif text-xl md:text-2xl text-mist-50 font-bold tracking-tight">
+              <p className="font-serif text-xl md:text-2xl text-mist-50 font-bold tracking-tight">
                 Chopal Orchard
-              </h1>
+              </p>
               <p className="text-mist-300 text-xs tracking-widest uppercase">
                 Himachal Pradesh
               </p>
@@ -265,7 +265,7 @@ export default function HeroSection() {
             variants={badgeVariants}
             initial="hidden"
             animate="visible"
-            className="mt-8 md:mt-0 md:absolute md:bottom-24 md:right-12"
+            className="mt-8 xl:mt-0 xl:absolute xl:bottom-24 xl:right-12"
           >
             <div className="bg-mist-950/60 backdrop-blur-xl border border-mist-700/30 rounded-2xl p-5 min-w-[240px]">
               <span className="text-mist-400 text-xs font-semibold uppercase tracking-wider">
@@ -313,6 +313,7 @@ export default function HeroSection() {
               : "bg-ruby-700 text-mist-50 hover:bg-ruby-600"
           }`}
           aria-label="Toggle social links"
+          aria-expanded={drawerOpen}
         >
           {drawerOpen ? (
             <X className="w-5 h-5" />
@@ -329,6 +330,8 @@ export default function HeroSection() {
             opacity: drawerOpen ? 1 : 0,
           }}
           transition={{ duration: 0.3, ease: "easeInOut" }}
+          // Hidden links must not be reachable by keyboard.
+          {...((drawerOpen ? {} : { inert: "" }) as object)}
           className="overflow-hidden bg-mist-950/95 backdrop-blur-xl border border-mist-800/50 rounded-l-2xl mr-12"
         >
           <div className="p-4 space-y-3 min-w-[180px]">

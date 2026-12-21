@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { allow, clientIp } from "@/lib/rateLimit";
 import { TourSlot } from "@prisma/client";
 import { z } from "zod";
 import { TOUR_PRICE_PER_GUEST } from "@/lib/tour";
@@ -15,6 +16,13 @@ const bookingSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (!(await allow(`booking:${clientIp(request)}`, 5, 10 * 60))) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a few minutes and try again." },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const validatedData = bookingSchema.parse(body);

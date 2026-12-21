@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { allow, clientIp } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -7,6 +8,13 @@ export const dynamic = "force-dynamic";
 const BATCH_CODE = /^[A-Z0-9-]{3,40}$/;
 
 export async function GET(request: NextRequest) {
+  if (!(await allow(`trace:${clientIp(request)}`, 30, 10 * 60))) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a few minutes and try again." },
+      { status: 429 }
+    );
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const rawCode = searchParams.get("batchCode") || searchParams.get("code");
