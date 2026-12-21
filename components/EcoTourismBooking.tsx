@@ -61,7 +61,7 @@ export default function EcoTourismBooking() {
           Book an Orchard Visit & Harvest Tour
         </h2>
         <p className="text-mist-600 mb-10">
-          Walk through our 2,300m elevation apple blocks, pick fresh fruit, and enjoy traditional Himalayan hospitality.
+          Walk through our apple orchard in Chopal and pick fresh fruit.
         </p>
 
         {submitted ? (
@@ -74,7 +74,7 @@ export default function EcoTourismBooking() {
               </p>
             )}
             <p className="text-sm text-mist-600">
-              We have received your booking request for {guests} guest(s) on {selectedDate}. Our team will contact you on WhatsApp shortly.
+              We have received your booking request for {guests} guest(s) on {selectedDate}. We will contact you to confirm.
             </p>
           </div>
         ) : (
@@ -103,7 +103,7 @@ export default function EcoTourismBooking() {
                   required
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
+                  placeholder="10-digit mobile number"
                   className="w-full px-4 py-3 rounded-xl border border-mist-300 bg-white text-mist-900 text-sm focus:outline-none focus:ring-2 focus:ring-ruby-600"
                 />
               </div>

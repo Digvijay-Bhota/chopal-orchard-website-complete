@@ -1,4 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
+import { requireAdmin } from "@/lib/admin";
+import { productInput } from "@/lib/productInput";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -178,5 +181,85 @@ export async function GET() {
         status: 500,
       }
     );
+  }
+}
+
+// ---------- Admin only ----------
+
+function failure(error: unknown) {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2002") {
+      return NextResponse.json({ error: "That slug is already used" }, { status: 409 });
+    }
+    if (error.code === "P2025") {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+  }
+  console.error("[PRODUCT_WRITE_ERROR]", error);
+  return NextResponse.json({ error: "Could not save the product" }, { status: 500 });
+}
+
+function invalid(message?: string) {
+  return NextResponse.json({ error: message || "Invalid product details" }, { status: 400 });
+}
+
+export async function POST(request: NextRequest) {
+  const authError = await requireAdmin(request);
+  if (authError) return authError;
+
+  const parsed = productInput.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return invalid(parsed.error.errors[0]?.message);
+
+  try {
+    const product = await prisma.product.create({ data: parsed.data as Prisma.ProductUncheckedCreateInput });
+    return NextResponse.json(product, { status: 201 });
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  const authError = await requireAdmin(request);
+  if (authError) return authError;
+
+  const body = await request.json().catch(() => null);
+  if (typeof body?.id !== "string") return invalid("Product id is required");
+
+  const parsed = productInput.partial().safeParse(body);
+  if (!parsed.success) return invalid(parsed.error.errors[0]?.message);
+
+  try {
+    const product = await prisma.product.update({ where: { id: body.id }, data: parsed.data });
+    return NextResponse.json(product);
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const authError = await requireAdmin(request);
+  if (authError) return authError;
+
+  const body = await request.json().catch(() => null);
+  if (typeof body?.id !== "string") return invalid("Product id is required");
+
+  try {
+    // Deleting would break order history or remove traceability records.
+    const [orders, batches, reviews] = await Promise.all([
+      prisma.orderItem.count({ where: { productId: body.id } }),
+      prisma.batchTraceability.count({ where: { productId: body.id } }),
+      prisma.review.count({ where: { productId: body.id } }),
+    ]);
+    if (orders || batches || reviews) {
+      return NextResponse.json(
+        { error: "This product has orders, batches or reviews. Mark it unavailable instead." },
+        { status: 409 }
+      );
+    }
+
+    await prisma.product.delete({ where: { id: body.id } });
+    return NextResponse.json({ message: "Product deleted." });
+  } catch (error) {
+    return failure(error);
   }
 }

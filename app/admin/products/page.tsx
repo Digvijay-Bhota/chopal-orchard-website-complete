@@ -13,7 +13,53 @@ type Product = {
   pricePerKg: string | number;
   stockKg: string | number;
   isAvailable: boolean;
+  isPreOrder: boolean;
+  images: string[];
+  harvestStart: string | null;
+  harvestEnd: string | null;
+  preOrderOpens: string | null;
+  preOrderCloses: string | null;
 };
+
+const DATE_FIELDS = [
+  ["harvestStart", "Harvest starts"],
+  ["harvestEnd", "Harvest ends"],
+  ["preOrderOpens", "Pre-orders open"],
+  ["preOrderCloses", "Pre-orders close"],
+] as const;
+
+function extraFields(formData: FormData, current?: string) {
+  const image = String(formData.get("image") || "").trim();
+  return {
+    isPreOrder: formData.get("isPreOrder") === "on",
+    // Leave other photos alone unless the link actually changed.
+    ...(image && image !== current ? { images: [image] } : {}),
+    ...Object.fromEntries(DATE_FIELDS.map(([key]) => [key, formData.get(key) || ""])),
+  };
+}
+
+function ExtraInputs({ product }: { product?: Product }) {
+  return (
+    <>
+      <input
+        name="image"
+        type="url"
+        placeholder="Photo link (https://...)"
+        defaultValue={product?.images?.[0] ?? ""}
+      />
+      {DATE_FIELDS.map(([key, label]) => (
+        <label key={key}>
+          {label}
+          <input name={key} type="date" defaultValue={product?.[key]?.slice(0, 10) ?? ""} />
+        </label>
+      ))}
+      <label>
+        <input name="isPreOrder" type="checkbox" defaultChecked={product?.isPreOrder} />
+        Pre-order
+      </label>
+    </>
+  );
+}
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -66,7 +112,7 @@ export default function AdminProductsPage() {
       shortDesc: formData.get("shortDesc"),
       pricePerKg: Number(formData.get("pricePerKg")),
       stockKg: Number(formData.get("stockKg")),
-      images: [],
+      ...extraFields(formData),
     };
 
     try {
@@ -120,7 +166,7 @@ export default function AdminProductsPage() {
       pricePerKg: Number(formData.get("pricePerKg")),
       stockKg: Number(formData.get("stockKg")),
       isAvailable: formData.get("isAvailable") === "true",
-      images: [],
+      ...extraFields(formData, editingProduct.images?.[0]),
     };
 
     try {
@@ -292,6 +338,8 @@ export default function AdminProductsPage() {
             placeholder="Stock in kg"
             required
           />
+
+          <ExtraInputs />
 
           <button type="submit">
             Create Product
@@ -465,6 +513,8 @@ export default function AdminProductsPage() {
                 Unavailable
               </option>
             </select>
+
+            <ExtraInputs key={editingProduct.id} product={editingProduct} />
 
             <button type="submit">
               Save Changes

@@ -3,6 +3,7 @@ import Razorpay from "razorpay";
 import { prisma } from "@/lib/prisma";
 import { HOLD_MINUTES, TX_OPTIONS, heldKg, lockProduct } from "@/lib/orders";
 import { allow, clientIp } from "@/lib/rateLimit";
+import { seasonState } from "@/lib/season";
 
 // ==================================================
 // HELPERS
@@ -309,6 +310,10 @@ export async function POST(
     // --------------------------------------------------
     // 9. Check stock
     // --------------------------------------------------
+
+    if (seasonState(product) === "closed") {
+      return NextResponse.json({ error: "The season is closed for this apple." }, { status: 400 });
+    }
 
     const availableStock =
       Number(

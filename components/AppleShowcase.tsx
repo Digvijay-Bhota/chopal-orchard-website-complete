@@ -10,20 +10,17 @@
 import { useRef,  useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import { seasonState } from "@/lib/season";
 import {
   Clock,
   Calendar,
   Leaf,
-  Sun,
   ShoppingBag,
   Check,
   AlertCircle,
   ChevronRight,
-  Star,
   Filter,
-  TrendingUp,
   Package,
-  Mountain,
   Bell,
   Loader2,
 } from "lucide-react";
@@ -46,119 +43,9 @@ interface AppleProduct {
   preOrderCloses?: string;
   harvestStart?: string;
   harvestEnd?: string;
-  sweetness: number;
-  crispness: number;
-  acidity: number;
-  image: string;
-  certifications: string[];
-  originStory: string;
-  altitudeMeters: number;
+  image: string | null;
+  originStory: string | null;
 }
-
-// ─── Mock Data ─────────────────────────────────
-
-const APPLE_PRODUCTS: AppleProduct[] = [
-  {
-    id: "1",
-    slug: "royal-delicious-test",
-    name: "Royal Delicious",
-    variety: "ROYAL_DELICIOUS",
-    tagline: "The Crown Jewel of Chopal",
-    description:
-      "Our signature variety. Deep crimson skin with a honeyed, aromatic flesh. The perfect balance of sweetness and subtle tartness that defines Himalayan apples.",
-    pricePerKg: 280,
-    comparePrice: 350,
-    stockKg: 450,
-    isAvailable: true,
-    isPreOrder: false,
-    harvestStart: "2025-08-15",
-    harvestEnd: "2025-10-20",
-    sweetness: 9,
-    crispness: 8,
-    acidity: 5,
-    image:
-      "https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?q=80&w=800&auto=format&fit=crop",
-    certifications: ["Organic", "GI Tagged"],
-    originStory:
-      "Grown on 40-year-old trees in Block A, our Royal Delicious benefits from the highest elevation plots at 2,400m.",
-    altitudeMeters: 2400,
-  },
-  {
-    id: "2",
-    slug: "red-delicious",
-    name: "Red Delicious",
-    variety: "RED_DELICIOUS",
-    tagline: "Classic Elegance, Mountain Fresh",
-    description:
-      "America's favorite, perfected in the Himalayas. Bright red, conical shape with a mild sweetness and exceptionally juicy texture.",
-    pricePerKg: 250,
-    stockKg: 320,
-    isAvailable: true,
-    isPreOrder: false,
-    harvestStart: "2025-08-20",
-    harvestEnd: "2025-10-25",
-    sweetness: 8,
-    crispness: 7,
-    acidity: 4,
-    image:
-      "https://images.unsplash.com/photo-1570913149827-d2ac84ab3f9a?q=80&w=800&auto=format&fit=crop",
-    certifications: ["Organic"],
-    originStory:
-      "Introduced to Chopal in 1982, our Red Delicious has adapted to the unique microclimate, developing deeper color and richer flavor.",
-    altitudeMeters: 2350,
-  },
-  {
-    id: "3",
-    slug: "golden-delicious",
-    name: "Golden Delicious",
-    variety: "GOLDEN_DELICIOUS",
-    tagline: "Sunshine in Every Bite",
-    description:
-      "Pale golden skin with a creamy, buttery flesh. Higher natural sugar content makes it ideal for fresh eating and baking alike.",
-    pricePerKg: 260,
-    comparePrice: 320,
-    stockKg: 180,
-    isAvailable: true,
-    isPreOrder: false,
-    harvestStart: "2025-09-01",
-    harvestEnd: "2025-10-30",
-    sweetness: 10,
-    crispness: 6,
-    acidity: 3,
-    image:
-      "https://images.unsplash.com/photo-1619546813926-a78fa6372cd2?q=80&w=800&auto=format&fit=crop",
-    certifications: ["Organic", "Export Grade"],
-    originStory:
-      "Our Golden Delicious thrives in the sun-drenched south-facing slopes, developing their signature honey-like sweetness.",
-    altitudeMeters: 2320,
-  },
-  {
-    id: "4",
-    slug: "dark-baron",
-    name: "Dark Baron",
-    variety: "DARK_BARON",
-    tagline: "Single-Origin. Limited Edition.",
-    description:
-      "An exclusive single-origin variety found only in our highest orchard blocks. Near-black skin with an intensely complex flavor profile.",
-    pricePerKg: 450,
-    stockKg: 0,
-    isAvailable: false,
-    isPreOrder: true,
-    preOrderOpens: "2025-07-01",
-    preOrderCloses: "2025-08-10",
-    harvestStart: "2025-09-15",
-    harvestEnd: "2025-10-10",
-    sweetness: 7,
-    crispness: 9,
-    acidity: 8,
-    image:
-      "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?q=80&w=800&auto=format&fit=crop",
-    certifications: ["Organic", "Single Origin", "Limited Release"],
-    originStory:
-      "Discovered as a natural mutation in Block D, only 200 trees produce this rare variety. Each box is numbered and signed by the orchardist.",
-    altitudeMeters: 2480,
-  },
-];
 
 const VARIETY_FILTERS = [
   { label: "All Varieties", value: "ALL" },
@@ -222,57 +109,6 @@ function useCountdown(targetDate: string) {
   return timeLeft;
 }
 
-// ─── Rating Meter Component ────────────────────
-
-function RatingMeter({
-  label,
-  value,
-  color,
-  icon: Icon,
-}: {
-  label: string;
-  value: number;
-  color: string;
-  icon: React.ElementType;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <Icon className={`w-3.5 h-3.5 ${color}`} />
-          <span className="text-mist-600 text-xs font-medium">
-            {label}
-          </span>
-        </div>
-
-        <span className="text-mist-800 text-xs font-bold">
-          {value}/10
-        </span>
-      </div>
-
-      <div className="h-1.5 bg-mist-200 rounded-full overflow-hidden">
-        <motion.div
-          initial={{ width: 0 }}
-          whileInView={{ width: `${value * 10}%` }}
-          viewport={{ once: true }}
-          transition={{
-            duration: 1,
-            ease: "easeOut",
-            delay: 0.3,
-          }}
-          className={`h-full rounded-full ${
-            value >= 8
-              ? "bg-emerald-500"
-              : value >= 6
-              ? "bg-gold-500"
-              : "bg-orange-400"
-          }`}
-        />
-      </div>
-    </div>
-  );
-}
-
 // ─── Product Card ──────────────────────────────
 
 function ProductCard({
@@ -301,11 +137,12 @@ function ProductCard({
   const [isLoading, setIsLoading] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
 
-  const countdown = useCountdown(
-    product.isPreOrder && product.preOrderOpens
-      ? product.preOrderOpens
-      : product.harvestStart || ""
-  );
+  const season = seasonState(product);
+  const opensLater =
+    product.isPreOrder &&
+    !!product.preOrderOpens &&
+    new Date(product.preOrderOpens).getTime() > Date.now();
+  const countdown = useCountdown(opensLater ? product.preOrderOpens! : "");
 
   // ─── Razorpay Payment ────────────────────────
 
@@ -577,7 +414,7 @@ function ProductCard({
     }
   };
 
-  const isInStock = product.stockKg > 0;
+  const isInStock = product.isAvailable && product.stockKg > 0;
 
   const customerInfoComplete =
     customer.guestName.trim().length > 0 &&
@@ -587,11 +424,6 @@ function ProductCard({
     customer.shippingCity.trim().length > 0 &&
     customer.shippingState.trim().length > 0 &&
     customer.shippingPincode.trim().length > 0;
-
-  const stockPercentage = Math.min(
-    (product.stockKg / 500) * 100,
-    100
-  );
 
   return (
     <motion.div
@@ -622,40 +454,30 @@ function ProductCard({
       {/* Image Section */}
 
       <div className="relative h-64 overflow-hidden">
-        <motion.img
-          src={product.image}
-          alt={product.name}
-          className="w-full h-full object-cover"
-          animate={{
-            scale: isHovered ? 1.08 : 1,
-          }}
-          transition={{
-            duration: 0.6,
-            ease: "easeOut",
-          }}
-        />
+        {product.image ? (
+          <motion.img
+            src={product.image}
+            alt={product.name}
+            className="w-full h-full object-cover"
+            animate={{ scale: isHovered ? 1.08 : 1 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-mist-200 text-mist-500 text-sm">
+            Photo coming soon
+          </div>
+        )}
 
         <div className="absolute inset-0 bg-gradient-to-t from-mist-950/60 via-transparent to-transparent" />
-
-        {/* Badges */}
-
-        <div className="absolute top-4 left-4 flex flex-wrap gap-2">
-          {product.certifications.map(
-            (cert) => (
-              <span
-                key={cert}
-                className="px-2.5 py-1 bg-white/90 backdrop-blur-sm rounded-full text-xs font-semibold text-mist-800"
-              >
-                {cert}
-              </span>
-            )
-          )}
-        </div>
 
         {/* Availability Badge */}
 
         <div className="absolute top-4 right-4">
-          {product.isPreOrder ? (
+          {season === "closed" ? (
+            <span className="px-3 py-1.5 bg-mist-700 text-white rounded-full text-xs font-bold">
+              Season Closed
+            </span>
+          ) : season === "preorder" ? (
             <span className="px-3 py-1.5 bg-gold-500 text-white rounded-full text-xs font-bold flex items-center gap-1.5">
               <Clock className="w-3 h-3" />
               Pre-Order
@@ -676,7 +498,7 @@ function ProductCard({
         {/* Origin Story Overlay */}
 
         <AnimatePresence>
-          {isHovered && (
+          {isHovered && product.originStory && (
             <motion.div
               initial={{
                 opacity: 0,
@@ -698,14 +520,6 @@ function ProductCard({
                   {product.originStory}
                 </p>
 
-                <div className="flex items-center gap-2 mt-3">
-                  <Mountain className="w-4 h-4 text-mist-400" />
-
-                  <span className="text-mist-300 text-xs">
-                    {product.altitudeMeters}m
-                    elevation
-                  </span>
-                </div>
               </div>
             </motion.div>
           )}
@@ -728,29 +542,6 @@ function ProductCard({
         <p className="text-mist-600 text-sm leading-relaxed mb-5 line-clamp-2">
           {product.description}
         </p>
-
-        <div className="space-y-3 mb-5">
-          <RatingMeter
-            label="Sweetness"
-            value={product.sweetness}
-            color="text-gold-500"
-            icon={Star}
-          />
-
-          <RatingMeter
-            label="Crispness"
-            value={product.crispness}
-            color="text-emerald-500"
-            icon={TrendingUp}
-          />
-
-          <RatingMeter
-            label="Acidity"
-            value={product.acidity}
-            color="text-orange-500"
-            icon={Sun}
-          />
-        </div>
 
         <div className="bg-mist-50 rounded-xl p-3 mb-5">
           <div className="flex items-center gap-2 mb-2">
@@ -796,52 +587,14 @@ function ProductCard({
           </div>
         </div>
 
-        {isInStock &&
-          !product.isPreOrder && (
-            <div className="mb-4">
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="text-mist-600 flex items-center gap-1">
-                  <Package className="w-3 h-3" />
-                  Stock Available
-                </span>
+        {season === "open" && isInStock && (
+          <p className="mb-4 text-xs text-mist-600 flex items-center gap-1">
+            <Package className="w-3 h-3" />
+            {product.stockKg} kg available
+          </p>
+        )}
 
-                <span
-                  className={`font-bold ${
-                    stockPercentage < 20
-                      ? "text-ruby-600"
-                      : "text-emerald-600"
-                  }`}
-                >
-                  {product.stockKg} kg left
-                </span>
-              </div>
-
-              <div className="h-1.5 bg-mist-200 rounded-full overflow-hidden">
-                <motion.div
-                  initial={{
-                    width: 0,
-                  }}
-                  whileInView={{
-                    width: `${stockPercentage}%`,
-                  }}
-                  viewport={{
-                    once: true,
-                  }}
-                  transition={{
-                    duration: 1,
-                    delay: 0.5,
-                  }}
-                  className={`h-full rounded-full ${
-                    stockPercentage < 20
-                      ? "bg-ruby-500"
-                      : "bg-emerald-500"
-                  }`}
-                />
-              </div>
-            </div>
-          )}
-
-        {product.isPreOrder && (
+        {opensLater && (
           <div className="bg-gold-50 border border-gold-200 rounded-xl p-3 mb-4">
             <p className="text-gold-800 text-xs font-semibold mb-2 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" />
@@ -911,7 +664,9 @@ function ProductCard({
 
           {/* Pre-Order */}
 
-          {product.isPreOrder ? (
+          {season === "closed" ? (
+            <span className="text-mist-500 text-sm font-medium">Season closed</span>
+          ) : season === "preorder" ? (
             <button
               type="button"
               onClick={() =>
@@ -926,7 +681,8 @@ function ProductCard({
               disabled={
                 isLoading ||
                 addedToCart ||
-                !customerInfoComplete
+                !customerInfoComplete ||
+                !isInStock
               }
               className={`px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center gap-2 ${
                 addedToCart
@@ -1026,7 +782,7 @@ function ProductCard({
             </div>
           ) : (
             <span className="text-mist-400 text-sm font-medium">
-              Restocking Soon
+              Sold out
             </span>
           )}
         </div>
@@ -1074,167 +830,20 @@ export default function AppleShowcase() {
     shippingState.trim().length > 0 &&
     shippingPincode.trim().length > 0;
 
-  const [products, setProducts] =
-    useState<AppleProduct[]>(APPLE_PRODUCTS);
-
-  const [productsLoading, setProductsLoading] =
-    useState(true);
+  const [products, setProducts] = useState<AppleProduct[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState(false);
 
   useEffect(() => {
     async function loadProducts() {
       try {
-        const response = await fetch(
-          "/api/products",
-          {
-            cache: "no-store",
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(
-            "Failed to load products"
-          );
-        }
-
-        const databaseProducts =
-          await response.json();
-
-        if (
-          !Array.isArray(databaseProducts) ||
-          databaseProducts.length === 0
-        ) {
-          return;
-        }
-
-        const mergedProducts =
-          APPLE_PRODUCTS.map(
-            (fallbackProduct) => {
-              const dbProduct =
-                databaseProducts.find(
-                  (item: any) =>
-                    item.slug ===
-                    fallbackProduct.slug
-                );
-
-              if (!dbProduct) {
-                return fallbackProduct;
-              }
-
-              return {
-                ...fallbackProduct,
-
-                id: dbProduct.id,
-                slug: dbProduct.slug,
-                name: dbProduct.name,
-                variety: dbProduct.variety,
-
-                pricePerKg:
-                  Number(
-                    dbProduct.pricePerKg
-                  ),
-
-                comparePrice:
-                  dbProduct.comparePrice != null
-                    ? Number(
-                        dbProduct.comparePrice
-                      )
-                    : undefined,
-
-                stockKg:
-                  Number(
-                    dbProduct.stockKg
-                  ),
-
-                isAvailable:
-                  Boolean(
-                    dbProduct.isAvailable
-                  ),
-
-                isPreOrder:
-                  Boolean(
-                    dbProduct.isPreOrder
-                  ),
-
-                preOrderOpens:
-                  dbProduct.preOrderOpens
-                    ? String(
-                        dbProduct.preOrderOpens
-                      )
-                    : undefined,
-
-                preOrderCloses:
-                  dbProduct.preOrderCloses
-                    ? String(
-                        dbProduct.preOrderCloses
-                      )
-                    : undefined,
-
-                harvestStart:
-                  dbProduct.harvestStart
-                    ? String(
-                        dbProduct.harvestStart
-                      )
-                    : fallbackProduct.harvestStart,
-
-                harvestEnd:
-                  dbProduct.harvestEnd
-                    ? String(
-                        dbProduct.harvestEnd
-                      )
-                    : fallbackProduct.harvestEnd,
-
-                sweetness:
-                  Number(
-                    dbProduct.sweetness ??
-                      fallbackProduct.sweetness
-                  ),
-
-                crispness:
-                  Number(
-                    dbProduct.crispness ??
-                      fallbackProduct.crispness
-                  ),
-
-                acidity:
-                  Number(
-                    dbProduct.acidity ??
-                      fallbackProduct.acidity
-                  ),
-
-                certifications:
-                  Array.isArray(
-                    dbProduct.certifications
-                  )
-                    ? dbProduct.certifications
-                    : fallbackProduct.certifications,
-
-                originStory:
-                  dbProduct.originStory ||
-                  fallbackProduct.originStory,
-
-                altitudeMeters:
-                  Number(
-                    dbProduct.altitudeMeters ??
-                      fallbackProduct.altitudeMeters
-                  ),
-
-                image:
-                  Array.isArray(
-                    dbProduct.images
-                  ) &&
-                  dbProduct.images.length > 0
-                    ? dbProduct.images[0]
-                    : fallbackProduct.image,
-              };
-            }
-          );
-
-        setProducts(mergedProducts);
+        const response = await fetch("/api/products", { cache: "no-store" });
+        if (!response.ok) throw new Error("Failed to load products");
+        const rows: (Omit<AppleProduct, "image"> & { images: string[] })[] = await response.json();
+        setProducts(rows.map((row) => ({ ...row, image: row.images[0] ?? null })));
       } catch (error) {
-        console.error(
-          "Failed to load database products:",
-          error
-        );
+        console.error("Failed to load database products:", error);
+        setProductsError(true);
       } finally {
         setProductsLoading(false);
       }
@@ -1291,16 +900,9 @@ export default function AppleShowcase() {
           </span>
 
           <h2 className="font-serif text-4xl md:text-5xl font-bold text-mist-900 mb-4">
-            Premium Apple Varieties
+            Our Apples
           </h2>
 
-          <p className="text-mist-600 text-lg max-w-2xl mx-auto leading-relaxed">
-            Each variety is cultivated with care
-            in our high-altitude orchards,
-            benefiting from Chopal&apos;s unique
-            climate and mineral-rich Himalayan
-            soil.
-          </p>
         </motion.div>
 
         <div className="flex items-center justify-between mb-10">
@@ -1534,6 +1136,13 @@ export default function AppleShowcase() {
                 Loading current prices...
               </span>
             </div>
+          )}
+          {!productsLoading && products.length === 0 && (
+            <p className="col-span-full text-center text-mist-600 py-8">
+              {productsError
+                ? "We could not load our apples. Please refresh the page."
+                : "No apples are listed right now."}
+            </p>
           )}
           <AnimatePresence mode="popLayout">
             {filteredProducts.map(

@@ -32,6 +32,7 @@ import {
   Copy,
   MessageCircle,
 } from "lucide-react";
+import { WHATSAPP_NUMBER } from "@/lib/site";
 
 // ─── Types ─────────────────────────────────────
 interface FormData {
@@ -104,7 +105,6 @@ const STEPS = [
   { number: 4, title: "Review", description: "Confirm & send" },
 ];
 
-const WHATSAPP_NUMBER = "919876543210";
 
 // ─── Validation ────────────────────────────────
 function validateStep(step: number, data: FormData): FormErrors {
@@ -360,7 +360,7 @@ export default function B2BInquiryForm() {
     const message = encodeURIComponent(
       `Hi, I just submitted B2B inquiry ${inquiryNumber}. I'd like to discuss further.`
     );
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, "_blank");
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, "_blank", "noopener");
   }, [inquiryNumber]);
 
   // ─── Step Renderers ───────────────────────────
@@ -452,7 +452,7 @@ export default function B2BInquiryForm() {
               type="tel"
               value={formData.phone}
               onChange={(e) => updateField("phone", e.target.value)}
-              placeholder="+91 98765 43210"
+              placeholder="10-digit mobile number"
               className={`w-full pl-10 pr-4 py-3 bg-mist-50 border rounded-xl text-sm focus:outline-none focus:ring-4 transition-all ${
                 errors.phone
                   ? "border-red-300 focus:ring-red-500/10"
@@ -795,7 +795,7 @@ export default function B2BInquiryForm() {
           <textarea
             value={formData.specialRequirements}
             onChange={(e) => updateField("specialRequirements", e.target.value)}
-            placeholder="Any specific requirements: organic certification, custom labeling, temperature requirements, etc."
+            placeholder="Any specific requirements: custom labeling, temperature requirements, etc."
             rows={4}
             className="w-full pl-10 pr-4 py-3 bg-mist-50 border border-mist-200 rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-ruby-500/10 focus:border-ruby-400 transition-all resize-none"
           />
@@ -953,7 +953,7 @@ export default function B2BInquiryForm() {
             </h2>
             <p className="text-mist-600 mb-6">
               Thank you for your interest. Our team will review your requirements
-              and get back to you within 24 hours.
+              and get back to you.
             </p>
 
             <div className="bg-mist-50 rounded-xl p-4 mb-8 inline-block">
@@ -1043,7 +1043,7 @@ export default function B2BInquiryForm() {
             B2B Inquiry
           </h2>
           <p className="text-mist-600 text-lg max-w-2xl mx-auto leading-relaxed">
-            Partner with us for premium Himalayan apples. Tell us your
+            Partner with us for apples from Chopal. Tell us your
             requirements and we&apos;ll craft a custom supply solution.
           </p>
         </motion.div>

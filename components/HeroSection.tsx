@@ -6,7 +6,7 @@
  * Premium parallax hero for Chopal Apple Orchard.
  * Features:
  *   • Full-viewport parallax background with overlay
- *   • Live weather & elevation badge (fetched from API)
+ *   • Weather badge (only when the API has real data)
  *   • Animated headline with staggered text reveal
  *   • Sticky social contact drawer (WhatsApp, Instagram, etc.)
  *   • Scroll-down indicator
@@ -24,13 +24,12 @@ import {
   Wind,
   ChevronDown,
   Instagram,
-  Facebook,
-  Youtube,
   Linkedin,
   MessageCircle,
   MapPin,
   X,
 } from "lucide-react";
+import { whatsappLink } from "@/lib/site";
 
 // ─── Types ─────────────────────────────────────
 interface WeatherData {
@@ -40,8 +39,6 @@ interface WeatherData {
   windSpeed: number;
   condition: string;
   icon: string;
-  elevation: number;
-  fetchedAt: string;
 }
 
 interface SocialLink {
@@ -52,7 +49,6 @@ interface SocialLink {
 }
 
 // ─── Constants ─────────────────────────────────
-const ELEVATION_METERS = 2300;
 const WEATHER_REFRESH_MS = 10 * 60 * 1000; // 10 minutes
 
 const SOCIAL_LINKS: SocialLink[] = [
@@ -61,18 +57,6 @@ const SOCIAL_LINKS: SocialLink[] = [
     url: "https://www.instagram.com/__digvijay__007/",
     icon: <Instagram className="w-5 h-5" />,
     color: "bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-600",
-  },
-  {
-    name: "Facebook",
-    url: "https://facebook.com/chopalorchard",
-    icon: <Facebook className="w-5 h-5" />,
-    color: "bg-blue-600",
-  },
-  {
-    name: "YouTube",
-    url: "https://youtube.com/@chopalorchard",
-    icon: <Youtube className="w-5 h-5" />,
-    color: "bg-red-600",
   },
   {
     name: "LinkedIn",
@@ -87,11 +71,6 @@ const SOCIAL_LINKS: SocialLink[] = [
     color: "bg-neutral-950",
   },
 ];
-
-const WHATSAPP_NUMBER = "+917626998813";
-const WHATSAPP_MESSAGE = encodeURIComponent(
-  "Hi! I'm interested in Chopal Apple Orchard's premium apples. Can you share more details?"
-);
 
 // ─── Animation Variants ────────────────────────
 const containerVariants = {
@@ -123,7 +102,6 @@ const badgeVariants = {
 // ─── Component ─────────────────────────────────
 export default function HeroSection() {
   const [weather, setWeather] = useState<WeatherData | null>(null);
-  const [weatherLoading, setWeatherLoading] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [scrollY, setScrollY] = useState(0);
 
@@ -135,23 +113,11 @@ export default function HeroSection() {
   // Fetch weather data
   const fetchWeather = useCallback(async () => {
     try {
-      // In production: const res = await fetch('/api/weather');
-      // Mock response for demo:
-      const mockWeather: WeatherData = {
-        temperature: 14,
-        feelsLike: 12,
-        humidity: 68,
-        windSpeed: 8.5,
-        condition: "Partly Cloudy",
-        icon: "02d",
-        elevation: ELEVATION_METERS,
-        fetchedAt: new Date().toISOString(),
-      };
-      setWeather(mockWeather);
+      const res = await fetch("/api/weather", { cache: "no-store" });
+      setWeather(res.ok ? await res.json() : null);
     } catch (error) {
       console.error("Weather fetch failed:", error);
-    } finally {
-      setWeatherLoading(false);
+      setWeather(null);
     }
   }, []);
 
@@ -207,7 +173,7 @@ export default function HeroSection() {
                 Chopal Orchard
               </h1>
               <p className="text-mist-300 text-xs tracking-widest uppercase">
-                Himalayan Heritage
+                Himachal Pradesh
               </p>
             </div>
           </motion.div>
@@ -260,7 +226,7 @@ export default function HeroSection() {
             variants={itemVariants}
             className="font-serif text-5xl md:text-7xl lg:text-8xl text-mist-50 font-bold leading-[1.1] mb-6"
           >
-            Nature&apos;s Finest
+            Fresh From Chopal
             <br />
             <span className="text-ruby-400">Himalayan Apples</span>
           </motion.h1>
@@ -270,9 +236,7 @@ export default function HeroSection() {
             variants={itemVariants}
             className="text-mist-300 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed"
           >
-            Grown at 2,300 meters in the pristine mountain air of Chopal.
-            Hand-picked, cold-stored, and delivered from our family orchard
-            to your doorstep.
+            Apples from our orchard in Chopal, delivered to your doorstep.
           </motion.p>
 
           {/* CTA Buttons */}
@@ -295,69 +259,36 @@ export default function HeroSection() {
           </motion.div>
         </motion.div>
 
-        {/* ── Live Weather Badge ── */}
-        <motion.div
-          variants={badgeVariants}
-          initial="hidden"
-          animate="visible"
-          className="absolute bottom-32 md:bottom-24 left-1/2 -translate-x-1/2 md:left-auto md:right-12 md:translate-x-0"
-        >
-          <div className="bg-mist-950/60 backdrop-blur-xl border border-mist-700/30 rounded-2xl p-5 min-w-[280px]">
-            <div className="flex items-center justify-between mb-3">
+        {/* ── Weather badge: only shown with real data ── */}
+        {weather && (
+          <motion.div
+            variants={badgeVariants}
+            initial="hidden"
+            animate="visible"
+            className="absolute bottom-32 md:bottom-24 left-1/2 -translate-x-1/2 md:left-auto md:right-12 md:translate-x-0"
+          >
+            <div className="bg-mist-950/60 backdrop-blur-xl border border-mist-700/30 rounded-2xl p-5 min-w-[240px]">
               <span className="text-mist-400 text-xs font-semibold uppercase tracking-wider">
-                Live from Chopal
+                Weather in Chopal
               </span>
-              <div className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-emerald-400 text-xs">Live</span>
+              <div className="flex items-center gap-3 my-2">
+                <Thermometer className="w-6 h-6 text-gold-400" />
+                <span className="text-4xl font-bold text-mist-50">{weather.temperature}°C</span>
+                <span className="text-mist-400 text-sm">{weather.condition}</span>
+              </div>
+              <div className="flex justify-center gap-4 text-mist-200 text-xs">
+                <span className="flex items-center gap-1">
+                  <Droplets className="w-4 h-4 text-blue-400" />
+                  {weather.humidity}%
+                </span>
+                <span className="flex items-center gap-1">
+                  <Wind className="w-4 h-4 text-mist-400" />
+                  {weather.windSpeed} m/s
+                </span>
               </div>
             </div>
-
-            {weatherLoading ? (
-              <div className="animate-pulse space-y-2">
-                <div className="h-8 bg-mist-800 rounded w-20" />
-                <div className="h-4 bg-mist-800 rounded w-32" />
-              </div>
-            ) : weather ? (
-              <>
-                <div className="flex items-end gap-3 mb-3">
-                  <Thermometer className="w-6 h-6 text-gold-400" />
-                  <span className="text-4xl font-bold text-mist-50">
-                    {weather.temperature}°C
-                  </span>
-                  <span className="text-mist-400 text-sm mb-1">
-                    feels {weather.feelsLike}°
-                  </span>
-                </div>
-                <p className="text-mist-300 text-sm mb-3">
-                  {weather.condition}
-                </p>
-                <div className="grid grid-cols-3 gap-3 pt-3 border-t border-mist-800">
-                  <div className="text-center">
-                    <Droplets className="w-4 h-4 text-blue-400 mx-auto mb-1" />
-                    <span className="text-mist-200 text-xs font-medium">
-                      {weather.humidity}%
-                    </span>
-                  </div>
-                  <div className="text-center">
-                    <Wind className="w-4 h-4 text-mist-400 mx-auto mb-1" />
-                    <span className="text-mist-200 text-xs font-medium">
-                      {weather.windSpeed} km/h
-                    </span>
-                  </div>
-                  <div className="text-center">
-                    <Mountain className="w-4 h-4 text-gold-400 mx-auto mb-1" />
-                    <span className="text-mist-200 text-xs font-medium">
-                      {weather.elevation.toLocaleString()}m
-                    </span>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="text-mist-500 text-sm">Weather unavailable</p>
-            )}
-          </div>
-        </motion.div>
+          </motion.div>
+        )}
       </motion.div>
 
       {/* ── Scroll Indicator ── */}
@@ -407,7 +338,7 @@ export default function HeroSection() {
 
             {/* WhatsApp (Primary CTA) */}
             <a
-              href={`https://wa.me/${WHATSAPP_NUMBER}?text=${WHATSAPP_MESSAGE}`}
+              href={whatsappLink("Hi! I would like to know about your apples.")}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-600/30 transition-all duration-200 group"

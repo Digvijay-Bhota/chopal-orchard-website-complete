@@ -1,13 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
 const CHOPAL_LAT = "30.95";
 const CHOPAL_LON = "77.58";
 const CACHE_TTL_MINUTES = 10;
 
-export async function GET(request: NextRequest) {
+export const dynamic = "force-dynamic";
+
+const unavailable = () =>
+  NextResponse.json({ error: "Weather unavailable" }, { status: 503 });
+
+export async function GET() {
   try {
     // Check database cache first
     const cachedWeather = await prisma.weatherCache.findFirst({
@@ -25,7 +28,6 @@ export async function GET(request: NextRequest) {
           windSpeed: cachedWeather.windSpeed,
           condition: cachedWeather.condition,
           icon: cachedWeather.icon,
-          elevation: cachedWeather.elevation,
           source: "cache",
         });
       }
@@ -33,18 +35,7 @@ export async function GET(request: NextRequest) {
 
     // Fetch live weather from OpenWeatherMap API
     const apiKey = process.env.OPENWEATHERMAP_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json({
-        temperature: 14,
-        feelsLike: 12,
-        humidity: 68,
-        windSpeed: 8.5,
-        condition: "Partly Cloudy",
-        icon: "02d",
-        elevation: 2300,
-        source: "fallback",
-      });
-    }
+    if (!apiKey) return unavailable();
 
     const res = await fetch(
       `https://api.openweathermap.org/data/2.5/weather?lat=${CHOPAL_LAT}&lon=${CHOPAL_LON}&units=metric&appid=${apiKey}`
@@ -64,7 +55,6 @@ export async function GET(request: NextRequest) {
       windSpeed: data.wind.speed,
       condition: data.weather[0]?.main || "Clear",
       icon: data.weather[0]?.icon || "01d",
-      elevation: 2300,
       fetchedAt: now,
     };
 
@@ -76,18 +66,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ...weatherData, source: "live" });
   } catch (error) {
     console.error("Weather API Error:", error);
-    return NextResponse.json(
-      {
-        temperature: 14,
-        feelsLike: 12,
-        humidity: 68,
-        windSpeed: 8.5,
-        condition: "Partly Cloudy",
-        icon: "02d",
-        elevation: 2300,
-        source: "fallback",
-      },
-      { status: 200 }
-    );
+    return unavailable();
   }
 }
