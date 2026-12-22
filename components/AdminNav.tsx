@@ -7,6 +7,7 @@ const LINKS = [
   ["/admin/dashboard", "Dashboard"],
   ["/admin/orders", "Orders"],
   ["/admin/products", "Products"],
+  ["/admin/batches", "Batches"],
   ["/admin/bookings", "Tours"],
   ["/admin/enquiries", "Wholesale"],
 ];
@@ -17,14 +18,14 @@ export default function AdminNav() {
 
   return (
     <nav aria-label="Admin" className="bg-pine-950 text-white print:hidden">
-      {/* Tighter on phones so all five fit on one line; wraps if the text is larger. */}
-      <ul className="wrap flex flex-wrap justify-between px-2 sm:justify-start sm:gap-1 sm:px-6">
+      {/* Two rows of three on phones, one row from sm up. */}
+      <ul className="wrap grid grid-cols-3 px-2 sm:flex sm:gap-1 sm:px-6">
         {LINKS.map(([href, label]) => (
           <li key={href}>
             <Link
               href={href}
               aria-current={pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "true" : undefined}
-              className="flex min-h-12 items-center rounded-lg px-1.5 text-[13px] font-semibold aria-[current]:bg-white/15 sm:px-3 sm:text-sm"
+              className="flex min-h-12 items-center justify-center rounded-lg px-1.5 text-sm font-semibold aria-[current]:bg-white/15 sm:px-3"
             >
               {label}
             </Link>

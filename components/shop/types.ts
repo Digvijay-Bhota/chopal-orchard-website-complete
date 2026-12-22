@@ -33,7 +33,7 @@ export const day = (value: string) =>
 export function orderStatus(product: Product) {
   const season = seasonState(product);
   if (season === "closed") return { canOrder: false, closed: true, label: "Season closed" };
-  if (!product.isAvailable && !product.isPreOrder) return { canOrder: false, closed: false, label: "Not available" };
+  if (!product.isAvailable) return { canOrder: false, closed: false, label: "Not available" };
   if (product.stockKg < BOX_SIZES_KG[0]) return { canOrder: false, closed: false, label: "Sold out" };
   return { canOrder: true, closed: false, label: season === "preorder" ? "Pre-order" : "In season" };
 }

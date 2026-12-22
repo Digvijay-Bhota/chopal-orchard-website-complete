@@ -3,6 +3,7 @@
 /** Batch lookup, backed by `/api/traceability`. */
 
 import { FormEvent, useState } from "react";
+import { calendarDate } from "@/lib/format";
 import { sizedImage } from "@/lib/image";
 
 interface Batch {
@@ -83,9 +84,7 @@ export default function TraceabilityLookup() {
             <dd>{batch.productVariety}</dd>
             <dt className="text-mist-600">Harvest date</dt>
             <dd>
-              {batch.harvestDate
-                ? new Date(batch.harvestDate).toLocaleDateString("en-IN", { dateStyle: "medium" })
-                : "Not recorded"}
+              {batch.harvestDate ? calendarDate(batch.harvestDate) : "Not recorded"}
             </dd>
             <dt className="text-mist-600">Tree block</dt>
             <dd>{batch.treeBlock}</dd>

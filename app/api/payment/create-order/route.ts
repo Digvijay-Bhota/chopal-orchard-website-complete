@@ -295,10 +295,7 @@ export async function POST(
     // 8. Check product availability
     // --------------------------------------------------
 
-    if (
-      !product.isAvailable &&
-      !product.isPreOrder
-    ) {
+    if (!product.isAvailable) {
       return NextResponse.json(
         {
           error:

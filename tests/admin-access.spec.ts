@@ -19,6 +19,10 @@ const ADMIN_API: [method: string, path: string][] = [
   ["POST", "/api/products"],
   ["PUT", "/api/products"],
   ["DELETE", "/api/products?id=x"],
+  ["PATCH", "/api/admin/products/x/stock"],
+  ["GET", "/api/admin/batches"],
+  ["POST", "/api/admin/batches"],
+  ["PUT", "/api/admin/batches/x"],
   ["POST", "/api/notifications"],
 ];
 

@@ -7,7 +7,7 @@ import { nextBookingStatuses } from "./tour";
 
 /** A change that was refused, with the HTTP status to answer with. */
 export class ChangeError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly field?: string) {
     super(message);
   }
 }

@@ -23,3 +23,6 @@ export const productInput = z.object({
   preOrderOpens: optionalDate,
   preOrderCloses: optionalDate,
 });
+
+/** An edit. Stock is left out: orders change it, so it is only ever adjusted. */
+export const productChanges = productInput.omit({ stockKg: true }).partial();

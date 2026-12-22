@@ -12,7 +12,9 @@ export async function adminResponse(request: NextRequest, failure: string, work:
     return NextResponse.json(await work(), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof SearchError) return NextResponse.json({ error: error.message }, { status: 400 });
-    if (error instanceof ChangeError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof ChangeError) {
+      return NextResponse.json({ error: error.message, field: error.field }, { status: error.status });
+    }
     console.error("[ADMIN_API_ERROR]", failure, error);
     return NextResponse.json({ error: failure }, { status: 500 });
   }
