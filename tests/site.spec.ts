@@ -57,3 +57,12 @@ test("a failed product load can be retried", async ({ page }) => {
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("No apples are listed right now.")).toBeVisible();
 });
+
+test("a wholesale enquiry cannot list more varieties than there are", async ({ request }, info) => {
+  const response = await request.post("/api/b2b", {
+    headers: { "x-real-ip": `e2e-b2b-${info.project.name}` },
+    data: { varieties: Array(7).fill("FUJI") },
+  });
+  expect(response.status()).toBe(400);
+  expect((await response.json()).error).toBe("Choose from the listed varieties");
+});

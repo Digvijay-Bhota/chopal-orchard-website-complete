@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Inter, Playfair_Display } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import SiteAnalytics from "@/components/SiteAnalytics";
 import { metadata, viewport, generateStructuredData } from "./metadata";
 import "./globals.css";
+import { jsonLd } from "@/lib/jsonLd";
 import Script from "next/script";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <script
             key={index}
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+            dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
           />
         ))}
         <a
@@ -51,8 +51,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SiteFooter />
         {/* Razorpay checkout, loaded when the page is idle */}
         <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
-        <Analytics />
-        <SpeedInsights />
+        <SiteAnalytics />
       </body>
     </html>
   );

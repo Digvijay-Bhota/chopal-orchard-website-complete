@@ -6,23 +6,17 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { whatsappLink } from "@/lib/site";
 import Checkout from "./shop/Checkout";
 import ProductCard from "./shop/ProductCard";
-import { orderStatus, type Product, type Selection } from "./shop/types";
-
-function AskOnWhatsApp({ text }: { text: string }) {
-  return (
-    <a className="btn-whatsapp mt-3" href={whatsappLink(text)} target="_blank" rel="noopener noreferrer">
-      Ask on WhatsApp
-    </a>
-  );
-}
+import { AskOnWhatsApp } from "./shop/ProductParts";
+import { orderStatus, type Product } from "./shop/types";
+import { useBoxSelection } from "./shop/useBoxSelection";
+import { useHashScroll } from "./shop/useHashScroll";
 
 export default function AppleShowcase() {
   const [products, setProducts] = useState<Product[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const { selection, setSelection, choose } = useBoxSelection();
 
   const load = useCallback(async () => {
     setState("loading");
@@ -41,11 +35,7 @@ export default function AppleShowcase() {
     load();
   }, [load]);
 
-  function choose(product: Product, boxKg: number) {
-    setSelection({ product, boxKg, boxes: 1 });
-    // Wait for the form to appear before scrolling to it.
-    setTimeout(() => document.getElementById("checkout")?.scrollIntoView({ behavior: "smooth" }), 50);
-  }
+  useHashScroll(state !== "loading");
 
   const allClosed = products.length > 0 && products.every((product) => orderStatus(product).closed);
 
@@ -76,14 +66,14 @@ export default function AppleShowcase() {
         {state === "ready" && products.length === 0 && (
           <div className="notice mt-8">
             <p className="font-bold">No apples are listed right now.</p>
-            <AskOnWhatsApp text="Hi! When will apples be available?" />
+            <AskOnWhatsApp className="mt-3" text="Hi! When will apples be available?" />
           </div>
         )}
 
         {state === "ready" && allClosed && (
           <div className="notice-warn mt-8">
             <p className="font-bold">The season is closed. We are not taking orders right now.</p>
-            <AskOnWhatsApp text="Hi! When do apple orders open?" />
+            <AskOnWhatsApp className="mt-3" text="Hi! When do apple orders open?" />
           </div>
         )}
 
@@ -103,7 +93,7 @@ export default function AppleShowcase() {
         {selection && <Checkout selection={selection} onChange={setSelection} />}
 
         <p className="mt-8 text-sm">
-          <a href="#b2b" className="link">
+          <a href="#b2b" className="link inline-flex min-h-12 items-center">
             Looking for wholesale quantities?
           </a>
         </p>

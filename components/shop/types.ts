@@ -28,12 +28,13 @@ export interface Selection {
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
 export const day = (value: string) =>
-  new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  // Stored as UTC midnight, so read as UTC: the server and browser then agree.
+  new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export function orderStatus(product: Product) {
   const season = seasonState(product);
   if (season === "closed") return { canOrder: false, closed: true, label: "Season closed" };
-  if (!product.isAvailable && !product.isPreOrder) return { canOrder: false, closed: false, label: "Not available" };
+  if (!product.isAvailable) return { canOrder: false, closed: false, label: "Not available" };
   if (product.stockKg < BOX_SIZES_KG[0]) return { canOrder: false, closed: false, label: "Sold out" };
   return { canOrder: true, closed: false, label: season === "preorder" ? "Pre-order" : "In season" };
 }

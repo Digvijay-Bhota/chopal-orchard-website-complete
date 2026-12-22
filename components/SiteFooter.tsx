@@ -7,7 +7,7 @@ import { SOCIAL_LINKS, whatsappLink } from "@/lib/site";
 
 const POLICIES = ["Contact", "Shipping", "Refund", "Privacy", "Terms"];
 
-const item = "inline-flex min-h-10 items-center text-mist-200 hover:text-white hover:underline";
+const item = "inline-flex min-h-11 min-w-11 items-center text-mist-200 hover:text-white hover:underline";
 
 export default function SiteFooter() {
   if (usePathname()?.startsWith("/admin")) return null;

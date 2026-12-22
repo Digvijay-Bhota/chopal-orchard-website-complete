@@ -11,7 +11,7 @@ export default function DraftPage({ title, children }: { title: string; children
       <h1 className="page-title">{title}</h1>
       {children}
       <p>
-        <Link className="link" href="/">
+        <Link className="link inline-flex min-h-12 items-center" href="/">
           Back to the shop
         </Link>
       </p>

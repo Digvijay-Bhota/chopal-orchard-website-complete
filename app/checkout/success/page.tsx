@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import CopyOrderNumber from "@/components/CopyOrderNumber";
 import { statusLabel } from "@/lib/orderStatus";
 import { whatsappLink } from "@/lib/site";
 
@@ -24,6 +25,11 @@ interface Order {
 }
 
 const FINAL = ["DELIVERED", "CANCELLED", "REFUNDED"];
+// While a payment is unconfirmed: check often at first, then less often.
+const QUICK_MS = 10_000;
+const SLOW_MS = 60_000;
+const SLOW_AFTER_MS = 3 * 60_000;
+const STILL_UNCONFIRMED = "Your payment is still not confirmed.";
 const money = (value: string | number) => `₹${Number(value).toLocaleString("en-IN")}`;
 
 function headline(order: Order) {
@@ -41,10 +47,22 @@ function Success() {
   const [order, setOrder] = useState<Order | null>(null);
   const [failed, setFailed] = useState(!orderId);
 
+  const [checking, setChecking] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const inFlight = useRef(false);
+
   const load = useCallback(async () => {
-    if (!orderId) return;
+    if (!orderId || inFlight.current) return;
+    inFlight.current = true;
+    setChecking(true);
+    // Give up on a stuck request, so it cannot block later checks.
+    const abort = new AbortController();
+    const giveUp = window.setTimeout(() => abort.abort(), 15_000);
     try {
-      const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { cache: "no-store" });
+      const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+        cache: "no-store",
+        signal: abort.signal,
+      });
       const data = await response.json();
       if (!response.ok || !data?.order) throw new Error("Order not available");
       setOrder(data.order);
@@ -52,6 +70,10 @@ function Success() {
     } catch (error) {
       console.error("[CUSTOMER_ORDER_FETCH_ERROR]", error);
       setFailed(true);
+    } finally {
+      window.clearTimeout(giveUp);
+      inFlight.current = false;
+      setChecking(false);
     }
   }, [orderId]);
 
@@ -59,13 +81,32 @@ function Success() {
     load();
   }, [load]);
 
-  // Refresh until the order reaches a final state.
-  const done = !!order && FINAL.includes(order.status);
+  const stopped = order?.status === "CANCELLED" || order?.status === "REFUNDED";
+  const unpaid = !!order && !stopped && order.paymentStatus !== "COMPLETED";
+  // Only an unconfirmed (or not yet loaded) order is checked on a timer.
+  const waiting = !!orderId && (!order || unpaid);
+  const final = !!order && FINAL.includes(order.status);
+
   useEffect(() => {
-    if (done) return;
-    const timer = window.setInterval(load, 10_000);
+    if (!waiting) return;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(load, slow ? SLOW_MS : QUICK_MS);
     return () => window.clearInterval(timer);
-  }, [done, load]);
+  }, [waiting, slow, load]);
+
+  useEffect(() => {
+    if (final) return;
+    const onShow = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [final, load]);
 
   const help = (
     <a
@@ -78,12 +119,23 @@ function Success() {
     </a>
   );
 
+  const stillUnconfirmed = unpaid && slow;
+  // Always on the page, so that a change of state is read out, once.
+  const announce = (
+    <p role="status" className="sr-only">
+      {order && (stillUnconfirmed ? `${STILL_UNCONFIRMED} Do not pay again.` : headline(order))}
+    </p>
+  );
+
   // A later refresh failing should not hide an order already on screen.
   if (!order) {
     if (!failed) {
       return (
-        <div role="status" className="space-y-4">
-          <span className="sr-only">Loading your order…</span>
+        <div className="space-y-4">
+          {announce}
+          <p role="status" className="sr-only">
+            Loading your order…
+          </p>
           <div className="skeleton h-10" />
           <div className="skeleton h-48" />
         </div>
@@ -91,14 +143,16 @@ function Success() {
     }
     return (
       <div className="card text-center">
+        {announce}
         <h1 className="page-title">We could not show your order</h1>
         <p className="lead mx-auto">
-          If money was taken from your account, do not pay again. Message us and we will check.
+          If money was taken from your account, do not pay again. Check your connection and try again, or
+          message us and we will check.
         </p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           {orderId && (
-            <button type="button" onClick={load} className="btn-primary">
-              Try again
+            <button type="button" onClick={load} className="btn-primary" disabled={checking}>
+              {checking ? "Checking…" : "Try again"}
             </button>
           )}
           {help}
@@ -110,22 +164,37 @@ function Success() {
     );
   }
 
-  const stopped = order.status === "CANCELLED" || order.status === "REFUNDED";
-  const unpaid = !stopped && order.paymentStatus !== "COMPLETED";
-  const notSentYet = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"].includes(order.status);
+  const notSentYet = !unpaid && ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"].includes(order.status);
+  // The phone number is never put in a link: the visitor types it.
+  const trackHref = `/track?order=${encodeURIComponent(order.orderNumber)}`;
 
   return (
     <div className="space-y-4">
+      {announce}
       <div className="text-center">
-        <h1 className="page-title">{headline(order)}</h1>
+        <h1 className="page-title text-balance">{headline(order)}</h1>
         <p className="mt-3 text-mist-600">Order number</p>
-        <p className="break-all font-mono text-lg font-bold">{order.orderNumber}</p>
+        <p className="select-all break-all font-mono text-lg font-bold">{order.orderNumber}</p>
+        <CopyOrderNumber value={order.orderNumber}>
+          <Link href={trackHref} className="btn-outline">
+            Track this order
+          </Link>
+        </CopyOrderNumber>
       </div>
 
-      {unpaid && (
-        <p className="notice-warn" role="status">
+      {unpaid && !slow && (
+        <p className="notice-warn">
           We are still confirming your payment. Do not pay again. This page updates by itself.
         </p>
+      )}
+      {stillUnconfirmed && (
+        <div className="notice-warn">
+          <p className="text-base font-bold">{STILL_UNCONFIRMED}</p>
+          <p className="mt-1">
+            Do not pay again. Message us with your order number and we will check. This page keeps checking.
+          </p>
+          <div className="mt-3">{help}</div>
+        </div>
       )}
       {order.status === "CANCELLED" && (
         <p className="notice-error">
@@ -141,7 +210,7 @@ function Success() {
             <li>We prepare your box at the orchard and send it to you.</li>
             <li>
               Check progress any time on{" "}
-              <Link href="/track" className="link">
+              <Link href={trackHref} className="link">
                 Track my order
               </Link>{" "}
               with your order number and phone.
@@ -159,8 +228,8 @@ function Success() {
           </div>
           {order.items?.map((item) => (
             <div key={item.id} className="flex justify-between gap-4">
-              <dt className="text-mist-600">{item.product?.name ?? "Apples"}</dt>
-              <dd>{Number(item.quantityKg)} kg</dd>
+              <dt className="min-w-0 break-words text-mist-600">{item.product?.name ?? "Apples"}</dt>
+              <dd className="shrink-0">{Number(item.quantityKg)} kg</dd>
             </div>
           ))}
           <div className="flex justify-between gap-4 border-t border-mist-200 pt-2 text-base font-bold">
@@ -170,7 +239,7 @@ function Success() {
         </dl>
 
         <h3 className="mt-5 text-lg">Delivery to</h3>
-        <address className="mt-1 text-sm not-italic text-mist-700">
+        <address className="mt-1 break-words text-sm not-italic text-mist-700">
           {order.shippingName}
           <br />
           {order.shippingAddress}
@@ -200,7 +269,7 @@ function Success() {
         <Link href="/" className="btn-primary">
           Back to the shop
         </Link>
-        {help}
+        {!stillUnconfirmed && help}
       </div>
     </div>
   );

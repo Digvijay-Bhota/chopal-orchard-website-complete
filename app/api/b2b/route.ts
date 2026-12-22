@@ -34,6 +34,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+    if (Array.isArray(body?.varieties) && body.varieties.length > Object.keys(AppleVariety).length) {
+      return NextResponse.json({ error: "Choose from the listed varieties" }, { status: 400 });
+    }
     const validatedData = b2bInquirySchema.parse(body);
 
     // Collision-resistant inquiry number generator

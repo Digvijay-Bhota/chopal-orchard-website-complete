@@ -1,4 +1,5 @@
 import { test, expect, Page } from "@playwright/test";
+import { fillDetails, stubPayment } from "./helpers";
 
 // Runs the real page in a real browser. The server APIs and Razorpay are
 // stubbed, so no database is needed and no payment can happen.
@@ -22,41 +23,9 @@ const product = {
 };
 
 async function stub(page: Page, products: object[] = [product]) {
-  const sent: any[] = [];
-  await page.route("https://checkout.razorpay.com/**", (route) => route.abort());
   await page.route("**/api/weather", (route) => route.fulfill({ status: 503, json: {} }));
   await page.route("**/api/products", (route) => route.fulfill({ json: products }));
-  await page.route("**/api/payment/create-order", (route) => {
-    sent.push(route.request().postDataJSON());
-    return route.fulfill({
-      json: { razorpayOrderId: "order_test", dbOrderId: "db_test", amount: 100000, keyId: "rzp_test_fake" },
-    });
-  });
-  await page.addInitScript(() => {
-    (window as any).Razorpay = class {
-      constructor(private options: any) {}
-      on() {}
-      open() {
-        this.options.handler({
-          razorpay_order_id: "order_test",
-          razorpay_payment_id: "pay_test",
-          razorpay_signature: "00",
-        });
-      }
-    };
-  });
-  return sent;
-}
-
-async function fillDetails(page: Page) {
-  await page.getByLabel("Full name", { exact: true }).first().fill("Test Buyer");
-  const form = page.locator("#checkout");
-  await form.getByLabel("Email").fill("buyer@example.com");
-  await form.getByLabel("Phone").fill("9000000000");
-  await form.getByLabel("Address").fill("1 Test Road");
-  await form.getByLabel("City").fill("Testville");
-  await form.getByLabel("State").fill("Test State");
-  await form.getByLabel("Pincode (6 digits)").fill("110001");
+  return stubPayment(page);
 }
 
 test("choose a box, enter the address, pay", async ({ page }) => {

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { BATCH_CODE, normalizeBatchCode } from "@/lib/batchInput";
 import { prisma } from "@/lib/prisma";
 import { allow, clientIp } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
 // Public endpoint: exact batch codes only. Never search customer records here.
-const BATCH_CODE = /^[A-Z0-9-]{3,40}$/;
 
 export async function GET(request: NextRequest) {
   if (!(await allow(`trace:${clientIp(request)}`, 30, 10 * 60))) {
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const rawCode = searchParams.get("batchCode") || searchParams.get("code");
-    const code = rawCode?.trim().toUpperCase();
+    const code = rawCode ? normalizeBatchCode(rawCode) : "";
 
     if (!code) {
       return NextResponse.json({ error: "Batch code is required" }, { status: 400 });

@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin";
-import { productInput } from "@/lib/productInput";
+import { adminResponse } from "@/lib/adminRoute";
+import { productChanges, productInput } from "@/lib/productInput";
+import { deleteProduct } from "@/lib/productChanges";
+import { SearchError } from "@/lib/orderSearch";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -186,10 +189,13 @@ export async function GET() {
 
 // ---------- Admin only ----------
 
-function failure(error: unknown) {
+function failure(error: unknown, slug?: string) {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
-      return NextResponse.json({ error: "That slug is already used" }, { status: 409 });
+      return NextResponse.json(
+        { error: `The slug "${slug}" is already used by another product. Choose a different one.`, field: "slug" },
+        { status: 409 }
+      );
     }
     if (error.code === "P2025") {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
@@ -214,10 +220,11 @@ export async function POST(request: NextRequest) {
     const product = await prisma.product.create({ data: parsed.data as Prisma.ProductUncheckedCreateInput });
     return NextResponse.json(product, { status: 201 });
   } catch (error) {
-    return failure(error);
+    return failure(error, parsed.data.slug);
   }
 }
 
+/** Stock is not changed here: see /api/admin/products/[id]/stock. */
 export async function PUT(request: NextRequest) {
   const authError = await requireAdmin(request);
   if (authError) return authError;
@@ -225,41 +232,21 @@ export async function PUT(request: NextRequest) {
   const body = await request.json().catch(() => null);
   if (typeof body?.id !== "string") return invalid("Product id is required");
 
-  const parsed = productInput.partial().safeParse(body);
+  const parsed = productChanges.safeParse(body);
   if (!parsed.success) return invalid(parsed.error.errors[0]?.message);
 
   try {
     const product = await prisma.product.update({ where: { id: body.id }, data: parsed.data });
     return NextResponse.json(product);
   } catch (error) {
-    return failure(error);
+    return failure(error, parsed.data.slug);
   }
 }
 
-export async function DELETE(request: NextRequest) {
-  const authError = await requireAdmin(request);
-  if (authError) return authError;
-
-  const body = await request.json().catch(() => null);
-  if (typeof body?.id !== "string") return invalid("Product id is required");
-
-  try {
-    // Deleting would break order history or remove traceability records.
-    const [orders, batches, reviews] = await Promise.all([
-      prisma.orderItem.count({ where: { productId: body.id } }),
-      prisma.batchTraceability.count({ where: { productId: body.id } }),
-      prisma.review.count({ where: { productId: body.id } }),
-    ]);
-    if (orders || batches || reviews) {
-      return NextResponse.json(
-        { error: "This product has orders, batches or reviews. Mark it unavailable instead." },
-        { status: 409 }
-      );
-    }
-
-    await prisma.product.delete({ where: { id: body.id } });
-    return NextResponse.json({ message: "Product deleted." });
-  } catch (error) {
-    return failure(error);
-  }
+export function DELETE(request: NextRequest) {
+  return adminResponse(request, "Could not delete the product", async () => {
+    const body = await request.json().catch(() => null);
+    if (typeof body?.id !== "string") throw new SearchError("Product id is required");
+    return deleteProduct(prisma, body.id);
+  });
 }

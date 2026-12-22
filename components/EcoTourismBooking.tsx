@@ -2,7 +2,9 @@
 
 import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
-import { TOUR_PRICE_PER_GUEST } from "@/lib/tour";
+import SentNotice from "@/components/SentNotice";
+import { useToday } from "@/components/useToday";
+import { TOUR_PRICE_PER_GUEST, TOUR_SLOTS } from "@/lib/tour";
 
 const EMPTY = { guestName: "", guestPhone: "", guestEmail: "", visitDate: "", tourSlot: "MORNING_9AM" };
 
@@ -12,6 +14,7 @@ export default function EcoTourismBooking() {
   const [loading, setLoading] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const today = useToday();
 
   const bind = (name: keyof typeof EMPTY) => ({
     value: form[name],
@@ -28,11 +31,11 @@ export default function EcoTourismBooking() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...form, guestsCount: guests }),
       });
-      const data = await response.json();
-      if (!response.ok) return setError(data.error || "Could not send your request.");
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data) return setError(data?.error || "Could not send your request. Please try again.");
       setReference(data.bookingNumber || data.booking?.bookingNumber || "");
     } catch {
-      setError("Could not reach the server. Please try again.");
+      setError("Could not reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -52,13 +55,12 @@ export default function EcoTourismBooking() {
         </div>
 
         {reference !== null ? (
-          <div className="notice-success" role="status">
-            <h3 className="text-xl">Request received</h3>
+          <SentNotice title="Request received">
             {reference && <p className="mt-2 font-bold">Reference: {reference}</p>}
             <p className="mt-2">
               {guests} guest(s) on {form.visitDate}. We will contact you to confirm.
             </p>
-          </div>
+          </SentNotice>
         ) : (
           <form onSubmit={submit} className="card space-y-4">
             <Field id="tour-name" label="Full name" autoComplete="name" required {...bind("guestName")} />
@@ -70,7 +72,7 @@ export default function EcoTourismBooking() {
                 label="Visit date"
                 type="date"
                 required
-                min={new Date().toISOString().split("T")[0]}
+                min={today}
                 {...bind("visitDate")}
               />
               <Field
@@ -88,9 +90,11 @@ export default function EcoTourismBooking() {
                 Time
               </label>
               <select id="tour-slot" className="input" {...bind("tourSlot")}>
-                <option value="MORNING_9AM">Morning, 9:00 AM</option>
-                <option value="AFTERNOON_2PM">Afternoon, 2:00 PM</option>
-                <option value="SUNSET_5PM">Sunset, 5:00 PM</option>
+                {Object.entries(TOUR_SLOTS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </div>
             <p className="text-sm" aria-live="polite">

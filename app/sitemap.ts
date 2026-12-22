@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/site";
+import { prisma } from "@/lib/prisma";
+import { sitemapEntries } from "@/lib/shopProducts";
 
-// Policy pages are left out while they are drafts.
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: SITE_URL }, { url: `${SITE_URL}/track` }];
+export const dynamic = "force-dynamic";
+
+export default function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return sitemapEntries(prisma);
 }
