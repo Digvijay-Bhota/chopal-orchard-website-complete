@@ -1,7 +1,9 @@
 import { BookingStatus, InquiryStatus, type Prisma, type PrismaClient } from "@prisma/client";
 import { indiaDate } from "./dashboard";
 import { PAGE_SIZE, parsePage, SearchError } from "./orderSearch";
-import { nextBookingStatuses } from "./tour";
+import { TX_OPTIONS } from "./orders";
+import { nextBookingStatuses, TOUR_MAX_GUESTS } from "./tour";
+import { placesLeft } from "./visits";
 
 /** Lists and status changes for tour bookings and wholesale enquiries. */
 
@@ -128,11 +130,35 @@ async function checkChanged(count: number, find: () => Promise<unknown>) {
 
 const notAllowed = () => new SearchError("That status change is not allowed.");
 
-export async function changeBookingStatus(db: Pick<PrismaClient, "tourBooking">, id: string, body: unknown) {
+export async function changeBookingStatus(
+  db: Pick<PrismaClient, "tourBooking" | "$transaction">,
+  id: string,
+  body: unknown
+) {
   const { status, from } = readChange(BookingStatus, body);
   if (!nextBookingStatuses(from).includes(status)) throw notAllowed();
-  const { count } = await db.tourBooking.updateMany({ where: { id, status: from }, data: { status } });
-  await checkChanged(count, () => db.tourBooking.findUnique({ where: { id }, select: { id: true } }));
+
+  const change = async (tx: Pick<PrismaClient, "tourBooking">) => {
+    const { count } = await tx.tourBooking.updateMany({ where: { id, status: from }, data: { status } });
+    await checkChanged(count, () => tx.tourBooking.findUnique({ where: { id }, select: { id: true } }));
+  };
+
+  // A cancelled booking gave up its places, so bringing it back has to find room again.
+  if (from !== BookingStatus.CANCELLED) await change(db);
+  else {
+    await db.$transaction(async (tx) => {
+      const booking = await tx.tourBooking.findUnique({ where: { id }, select: { tourDate: true, guestCount: true } });
+      if (!booking) throw new ChangeError("Not found.", 404);
+      const left = await placesLeft(tx, booking.tourDate, id);
+      if (booking.guestCount > left) {
+        throw new ChangeError(
+          `Cannot reopen: this booking is for ${booking.guestCount} and that day has ${left} of ${TOUR_MAX_GUESTS} places left.`,
+          409
+        );
+      }
+      await change(tx);
+    }, TX_OPTIONS);
+  }
   return { id, status };
 }
 

@@ -14,9 +14,10 @@ export default function EcoTourismBooking() {
   // Kept as typed: turning an empty box into 1 made "3" become "13".
   const [guests, setGuests] = useState("2");
   const [loading, setLoading] = useState(false);
-  const [reference, setReference] = useState<string | null>(null);
+  const [reference, setReference] = useState("");
   const [error, setError] = useState("");
-  const today = useToday();
+  // The orchard's today: the server refuses dates before it.
+  const today = useToday("Asia/Kolkata");
 
   const bind = (name: keyof typeof EMPTY) => ({
     value: form[name],
@@ -35,7 +36,7 @@ export default function EcoTourismBooking() {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data) return setError(data?.error || "Could not send your request. Please try again.");
-      setReference(data.bookingNumber || data.booking?.bookingNumber || "");
+      setReference(data.bookingNumber);
     } catch {
       setError("Could not reach the server. Check your connection and try again.");
     } finally {
@@ -59,18 +60,18 @@ export default function EcoTourismBooking() {
           </p>
         </div>
 
-        {reference !== null ? (
+        {reference ? (
           <SentNotice title="Request received">
-            {reference && <p className="mt-2 font-bold">Reference: {reference}</p>}
+            <p className="mt-2 font-bold">Reference: {reference}</p>
             <p className="mt-2">
               {guests} guest(s) on {form.visitDate}. We will contact you to confirm.
             </p>
           </SentNotice>
         ) : (
           <form onSubmit={submit} className="card space-y-4">
-            <Field id="tour-name" label="Full name" autoComplete="name" required {...bind("guestName")} />
-            <Field id="tour-phone" label="Phone number" type="tel" autoComplete="tel" required {...bind("guestPhone")} />
-            <Field id="tour-email" label="Email address" type="email" autoComplete="email" required {...bind("guestEmail")} />
+            <Field id="tour-name" label="Full name" autoComplete="name" required maxLength={100} {...bind("guestName")} />
+            <Field id="tour-phone" label="Phone number" type="tel" autoComplete="tel" required maxLength={25} {...bind("guestPhone")} />
+            <Field id="tour-email" label="Email address" type="email" autoComplete="email" required maxLength={254} {...bind("guestEmail")} />
             <div className="grid grid-cols-2 gap-3">
               <Field
                 id="tour-date"

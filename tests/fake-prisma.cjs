@@ -140,9 +140,84 @@ function reviewsWhere(where = {}, args = where) {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
+// Visit bookings. Saving one is only possible inside a transaction that holds the day's lock.
+const bookings = [];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** For each lock, the moment the last transaction in line lets go of it. */
+const lockQueues = new Map();
+
+/** Waits for everyone ahead, then returns the function that lets the next one in. */
+async function takeLock(key) {
+  const ahead = lockQueues.get(key) ?? Promise.resolve();
+  let release;
+  const mine = new Promise((done) => (release = done));
+  lockQueues.set(key, ahead.then(() => mine));
+  await ahead;
+  return release;
+}
+
+function bookingsIn(locks) {
+  const locked = (date) => locks.has(Math.floor(date.getTime() / DAY_MS));
+  return {
+    async aggregate(args) {
+      const { where, _sum } = args;
+      const { tourDate, status } = where ?? {};
+      if (
+        !only(args, ["where", "_sum"]) || !only(_sum, ["guestCount"]) || !only(where, ["tourDate", "status"]) ||
+        !only(tourDate, ["gte", "lt"]) || tourDate.lt - tourDate.gte !== DAY_MS || status?.not !== "CANCELLED" ||
+        !locked(tourDate.gte)
+      ) {
+        throw unsupported(args);
+      }
+      const total = bookings
+        .filter((item) => item.tourDate >= tourDate.gte && item.tourDate < tourDate.lt && item.status !== status.not)
+        .reduce((sum, item) => sum + item.guestCount, 0);
+      // Slow on purpose: without the lock, two requests at once would both see this total.
+      await new Promise((done) => setTimeout(done, 100));
+      return { _sum: { guestCount: total || null } };
+    },
+    async create(args) {
+      const { data, select } = args;
+      const fields = [
+        "bookingNumber", "guestName", "guestEmail", "guestPhone", "tourDate", "guestCount", "tourSlot", "amount",
+        "specialRequests",
+      ];
+      if (!only(args, ["data", "select"]) || !only(data, fields) || !select || !locked(data.tourDate)) {
+        throw unsupported(args);
+      }
+      if (bookings.some((item) => item.bookingNumber === data.bookingNumber)) {
+        throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+      }
+      const booking = { id: `booking-${bookings.length + 1}`, status: "CONFIRMED", ...data };
+      bookings.push(booking);
+      return pick(booking, select);
+    },
+  };
+}
+
 client.PrismaClient = class FakePrismaClient {
   async $transaction(work) {
-    return work(this);
+    const locks = new Set();
+    const releases = [];
+    const tx = Object.create(this);
+    tx.tourBooking = bookingsIn(locks);
+    tx.$executeRaw = async (parts, ...values) => {
+      const [space, day] = values;
+      if (parts.join("?") !== "SELECT pg_advisory_xact_lock(?::int4, ?::int4)" || !values.every(Number.isInteger)) {
+        throw unsupported(parts);
+      }
+      if (!locks.has(day)) {
+        releases.push(await takeLock(`${space}:${day}`));
+        locks.add(day);
+      }
+      return 1;
+    };
+    try {
+      return await work(tx);
+    } finally {
+      releases.forEach((release) => release());
+    }
   }
   async $queryRaw(parts) {
     if (!parts.join("?").endsWith("FOR UPDATE")) throw unsupported(parts);
