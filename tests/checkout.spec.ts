@@ -98,6 +98,37 @@ test("a failed verification shows a message on the page", async ({ page }) => {
   // The money may already be taken, so paying again must stay blocked.
   await expect(page.getByRole("button", { name: "Confirming payment" })).toBeDisabled();
   await expect(page.getByRole("button", { name: /^Pay / })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Check my order" })).toHaveAttribute(
+    "href",
+    "/checkout/success?orderId=db_test"
+  );
+});
+
+test("a success after a failed try clears the failure message", async ({ page }) => {
+  await stub(page);
+  // Razorpay lets the buyer retry inside its window: fail once, then succeed.
+  await page.addInitScript(() => {
+    (window as any).Razorpay = class {
+      private failed = (_: unknown) => {};
+      constructor(private options: any) {}
+      on(_: string, listener: (response: unknown) => void) {
+        this.failed = listener;
+      }
+      open() {
+        this.failed({ error: { description: "Card declined" } });
+        setTimeout(() => this.options.handler({ razorpay_order_id: "order_test" }), 100);
+      }
+    };
+  });
+  await page.route("**/api/payment/verify", () => {});
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /5 kg box/ }).click();
+  await fillDetails(page);
+  await page.getByRole("button", { name: "Pay ₹500" }).click();
+
+  await expect(page.getByRole("button", { name: "Confirming payment" })).toBeDisabled();
+  await expect(page.getByText("Card declined")).toHaveCount(0);
 });
 
 test("pay stays disabled while the payment is being confirmed", async ({ page }) => {

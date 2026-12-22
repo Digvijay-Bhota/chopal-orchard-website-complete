@@ -17,6 +17,7 @@ interface Order {
   shippingState: string;
   shippingPincode: string;
   shippingPhone: string;
+  deliveryDate: string | null;
   trackingNumber: string | null;
   trackingUrl: string | null;
   items?: { id: string; quantityKg: string | number; product?: { name: string } | null }[] | null;
@@ -29,6 +30,9 @@ function headline(order: Order) {
   if (order.status === "CANCELLED") return "Order cancelled";
   if (order.status === "REFUNDED") return "Order refunded";
   if (order.paymentStatus !== "COMPLETED") return "Confirming your payment";
+  if (order.status === "SHIPPED") return "Your order has been sent";
+  if (order.status === "OUT_FOR_DELIVERY") return "Your order is out for delivery";
+  if (order.status === "DELIVERED") return "Your order has been delivered";
   return "Thank you, your order is in";
 }
 
@@ -108,6 +112,7 @@ function Success() {
 
   const stopped = order.status === "CANCELLED" || order.status === "REFUNDED";
   const unpaid = !stopped && order.paymentStatus !== "COMPLETED";
+  const notSentYet = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"].includes(order.status);
 
   return (
     <div className="space-y-4">
@@ -128,7 +133,7 @@ function Success() {
         </p>
       )}
 
-      {!stopped && (
+      {notSentYet && (
         <section className="card">
           <h2 className="text-xl">What happens next</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-mist-700">
@@ -175,6 +180,12 @@ function Success() {
           {order.shippingPhone}
         </address>
 
+        {order.deliveryDate && (
+          <p className="mt-3 text-sm">
+            Delivery date:{" "}
+            {new Date(order.deliveryDate).toLocaleDateString("en-IN", { dateStyle: "long" })}
+          </p>
+        )}
         {order.trackingNumber && (
           <p className="mt-3 break-all text-sm">Tracking number: {order.trackingNumber}</p>
         )}

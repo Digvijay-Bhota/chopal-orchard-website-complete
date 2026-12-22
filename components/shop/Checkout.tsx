@@ -113,6 +113,8 @@ export default function Checkout({
         timeout: 900,
         prefill: { name: details.guestName, email: details.guestEmail, contact: details.guestPhone },
         handler: (response: any) => {
+          // An earlier failed try in the same window no longer applies.
+          setMessage("");
           setConfirming(true);
           verify(response, data.dbOrderId);
         },
@@ -213,6 +215,11 @@ export default function Checkout({
             {message}
           </p>
         )}
+        {confirming && message && previousOrder.current && (
+          <a className="btn-outline mt-3 w-full" href={`/checkout/success?orderId=${previousOrder.current.dbOrderId}`}>
+            Check my order
+          </a>
+        )}
         {Object.values(errors).some(Boolean) && (
           <p role="alert" className="notice-error mt-4">
             Please fix the fields marked above.
@@ -228,12 +235,17 @@ export default function Checkout({
           {confirming ? "Confirming payment" : `Pay ${rupees(total)}`}
         </button>
         <a
-          href={whatsappLink(`Hi! I want to order ${boxes} × ${boxKg} kg of ${product.name} apples.`)}
+          href={whatsappLink(
+            confirming
+              ? "Hi! I paid for an apple order and need help confirming it."
+              : `Hi! I want to order ${boxes} × ${boxKg} kg of ${product.name} apples.`
+          )}
           target="_blank"
           rel="noopener noreferrer"
           className="btn-whatsapp mt-3 w-full"
         >
-          <MessageCircle className="h-4 w-4" aria-hidden /> Order on WhatsApp
+          <MessageCircle className="h-4 w-4" aria-hidden />{" "}
+          {confirming ? "Get payment help" : "Order on WhatsApp"}
         </a>
         <p className="mt-3 text-xs text-mist-600">
           See our <a className="underline" href="/shipping">shipping</a>,{" "}

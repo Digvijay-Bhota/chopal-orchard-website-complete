@@ -159,14 +159,18 @@ export default function B2BInquiryForm() {
               )}
             </fieldset>
 
-            <details className="rounded-xl border border-mist-200 p-4">
+            {/* Open the section if the browser rejects a field inside it. */}
+            <details
+              className="rounded-xl border border-mist-200 p-4"
+              onInvalidCapture={(event) => (event.currentTarget.open = true)}
+            >
               <summary className="cursor-pointer text-sm font-semibold">More details (optional)</summary>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <Select id="b2b-packagingType" name="packagingType" label="Packaging" options={PACKAGING} />
                 <Select id="b2b-deliveryFrequency" name="deliveryFrequency" label="How often" options={FREQUENCIES} />
-                <Field id="b2b-startDate" name="startDate" type="date" label="Start date" />
+                <Field id="b2b-startDate" name="startDate" type="date" label="Start date" min={new Date().toISOString().split("T")[0]} />
                 <Field id="b2b-contractMonths" name="contractMonths" type="number" label="Months" min={1} max={36} />
-                <Field id="b2b-targetPrice" name="targetPrice" type="number" label="Target price per kg (₹)" min={1} />
+                <Field id="b2b-targetPrice" name="targetPrice" type="number" label="Target price per kg (₹)" min={0.01} step="0.01" />
                 <Field id="b2b-designation" name="designation" label="Your role" />
                 <div className="sm:col-span-2">
                   <label htmlFor="b2b-specialRequirements" className="label">

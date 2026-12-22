@@ -63,7 +63,7 @@ export default function SiteHeader() {
       </div>
 
       {open && (
-        <nav id="site-menu" aria-label="Main" className="border-t border-mist-200 bg-white lg:hidden">
+        <nav id="site-menu" aria-label="Main" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-mist-200 bg-white lg:hidden">
           <ul className="wrap py-2">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>

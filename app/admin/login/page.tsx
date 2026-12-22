@@ -16,19 +16,19 @@ export default function AdminLoginPage() {
     setBusy(true);
 
     const formData = new FormData(event.currentTarget);
-    const result = await signIn("credentials", {
-      email: formData.get("email") as string,
-      password: formData.get("password") as string,
-      redirect: false,
-    });
+    try {
+      const result = await signIn("credentials", {
+        email: formData.get("email") as string,
+        password: formData.get("password") as string,
+        redirect: false,
+      });
 
-    if (result?.error) {
+      if (!result?.error) return router.push("/admin/dashboard");
       setError("Invalid admin email or password.");
-      setBusy(false);
-      return;
+    } catch {
+      setError("Could not reach the server. Please try again.");
     }
-
-    router.push("/admin/dashboard");
+    setBusy(false);
   }
 
   return (
