@@ -5,6 +5,8 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { metadata, viewport, generateStructuredData } from "./metadata";
 import "./globals.css";
 import Script from "next/script";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
 
 /**
  * layout.tsx
@@ -67,23 +69,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           fetchPriority="high"
         />
       </head>
-      <body className="font-sans antialiased bg-mist-50 text-mist-900" suppressHydrationWarning>
+      <body className="antialiased" suppressHydrationWarning>
         <a
           href="#content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:rounded"
         >
           Skip to content
         </a>
+        <SiteHeader />
         <div id="content">{children}</div>
-        <footer className="px-6 py-8 text-center text-sm bg-mist-950 text-mist-300">
-          <nav aria-label="Policies" className="flex flex-wrap justify-center gap-4">
-            {["Contact", "Shipping", "Refund", "Privacy", "Terms"].map((page) => (
-              <a key={page} className="underline" href={`/${page.toLowerCase()}`}>
-                {page}
-              </a>
-            ))}
-          </nav>
-        </footer>
+        <SiteFooter />
         <Analytics />
         <SpeedInsights />
       </body>
