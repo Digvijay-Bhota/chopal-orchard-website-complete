@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
 type RouteContext = {
@@ -8,10 +9,13 @@ type RouteContext = {
 };
 
 export async function PATCH(
-  request: Request,
+  request: NextRequest,
   { params }: RouteContext
 ) {
   try {
+    const authError = await requireAdmin(request);
+    if (authError) return authError;
+
     const orderId = params.id;
 
     if (!orderId) {
@@ -49,6 +53,13 @@ export async function PATCH(
           error: "Order not found",
         },
         { status: 404 }
+      );
+    }
+
+    if (trackingUrl && !/^https:\/\/[^\s"'<>]+$/.test(String(trackingUrl).trim())) {
+      return NextResponse.json(
+        { error: "Tracking link must start with https://" },
+        { status: 400 }
       );
     }
 

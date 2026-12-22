@@ -21,6 +21,16 @@ function getResendClient() {
   return new Resend(apiKey);
 }
 
+// Set EMAIL_FROM to an address on a domain verified in Resend. The fallback is
+// Resend's test sender, which cannot deliver to customers.
+function getSender() {
+  return process.env.EMAIL_FROM || "Chopal Orchard <onboarding@resend.dev>";
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 // ==================================================
 // ORDER CONFIRMATION EMAIL
 // ==================================================
@@ -53,7 +63,7 @@ export async function sendOrderConfirmationEmail({
     const emailResponse =
       await resend.emails.send({
         from:
-          "Chopal Orchard <onboarding@resend.dev>",
+          getSender(),
 
         to: [toEmail],
 
@@ -146,7 +156,7 @@ export async function sendOrderConfirmationEmail({
                   <p>
                     Hi
                     <strong>
-                      ${customerName}
+                      ${escapeHtml(customerName)}
                     </strong>,
                   </p>
 
@@ -231,6 +241,12 @@ export async function sendOrderConfirmationEmail({
         `,
       });
 
+    // Resend reports failures in the result instead of throwing.
+    if (emailResponse.error) {
+      console.error("[EMAIL_SEND_FAILED]", { orderNumber, error: emailResponse.error.name });
+      return;
+    }
+
     console.log(
       "[EMAIL_SENT_SUCCESS]",
       emailResponse
@@ -300,7 +316,7 @@ export async function sendOrderShippedEmail({
             </p>
 
             <p class="tracking-number">
-              ${trackingNumber}
+              ${escapeHtml(trackingNumber)}
             </p>
 
           </div>
@@ -308,7 +324,7 @@ export async function sendOrderShippedEmail({
         : "";
 
     const trackingButton =
-      trackingUrl
+      trackingUrl?.startsWith("https://")
         ? `
           <div
             style="
@@ -318,7 +334,7 @@ export async function sendOrderShippedEmail({
           >
 
             <a
-              href="${trackingUrl}"
+              href="${escapeHtml(trackingUrl)}"
               class="button"
             >
               Track Shipment
@@ -347,7 +363,7 @@ export async function sendOrderShippedEmail({
 
     await resend.emails.send({
       from:
-        "Chopal Orchard <onboarding@resend.dev>",
+        getSender(),
 
       to: [toEmail],
 
@@ -471,7 +487,7 @@ export async function sendOrderShippedEmail({
                 <p>
                   Hi
                   <strong>
-                    ${customerName}
+                    ${escapeHtml(customerName)}
                   </strong>,
                 </p>
 
@@ -612,7 +628,7 @@ export async function sendOrderDeliveredEmail({
             </p>
 
             <p class="tracking-number">
-              ${trackingNumber}
+              ${escapeHtml(trackingNumber)}
             </p>
 
           </div>
@@ -621,7 +637,7 @@ export async function sendOrderDeliveredEmail({
 
     await resend.emails.send({
       from:
-        "Chopal Orchard <onboarding@resend.dev>",
+        getSender(),
 
       to: [toEmail],
 
@@ -755,7 +771,7 @@ export async function sendOrderDeliveredEmail({
                 <p>
                   Hi
                   <strong>
-                    ${customerName}
+                    ${escapeHtml(customerName)}
                   </strong>,
                 </p>
 

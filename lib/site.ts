@@ -1,0 +1,23 @@
+/** Shop contact details used across the site. */
+export const WHATSAPP_NUMBER = "917626998813";
+
+export function whatsappLink(message: string) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+export const SITE_URL = "https://chopalorchard.com";
+
+export const NAV_LINKS = [
+  { href: "/#our-apples", label: "Apples" },
+  { href: "/#how-it-works", label: "Delivery" },
+  { href: "/#orchard", label: "Orchard" },
+  { href: "/#visit-us", label: "Visit" },
+  { href: "/#b2b", label: "Wholesale" },
+  { href: "/track", label: "Track my order" },
+];
+
+export const SOCIAL_LINKS = [
+  { name: "Instagram", url: "https://www.instagram.com/__digvijay__007/" },
+  { name: "LinkedIn", url: "https://www.linkedin.com/in/digvijay-bhota" },
+  { name: "X", url: "https://x.com/BhotaDigvijay" },
+];

@@ -119,6 +119,9 @@ model Order {
   updatedAt         DateTime      @updatedAt
   razorpayOrderId   String?
   razorpayPaymentId String?
+  holdExpiresAt     DateTime?
+  refundRequired    Boolean       @default(false)
+  refundReason      String?
   items             OrderItem[]
   user              User?         @relation(fields: [userId], references: [id])
 
@@ -136,6 +139,7 @@ model OrderItem {
   order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product    Product @relation(fields: [productId], references: [id])
 
+  @@index([productId], map: "order_items_productId_idx")
   @@map("order_items")
 }
 

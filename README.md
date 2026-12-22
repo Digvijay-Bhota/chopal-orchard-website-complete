@@ -103,6 +103,17 @@ GOOGLE_CLIENT_ID="..."
 GOOGLE_CLIENT_SECRET="..."
 ```
 
+Also set `EMAIL_FROM` to a sender on a domain verified in Resend, for example
+`Your Shop <orders@your-domain>`. Without it customers will not receive email.
+
+Apples sell in 5 kg and 10 kg boxes. `MAX_ORDER_KG` (default 50) limits one online order.
+
+Create the admin login with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters)
+set, then `npm run db:seed`.
+
+SQL changes for existing databases are in `prisma/sql/`; apply them by hand
+before deploying the code that needs them.
+
 ### 3. Database Setup
 
 ```bash

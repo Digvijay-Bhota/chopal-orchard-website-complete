@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { allow, clientIp } from "@/lib/rateLimit";
 import { BusinessType, PackagingType, AppleVariety } from "@prisma/client";
 import { z } from "zod";
 
@@ -24,6 +25,13 @@ const b2bInquirySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (!(await allow(`b2b:${clientIp(request)}`, 5, 10 * 60))) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a few minutes and try again." },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const validatedData = b2bInquirySchema.parse(body);
@@ -80,13 +88,13 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: error.errors[0]?.message || "Validation failed" },
         { status: 400 }
       );
     }
     console.error("B2B API Error:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to process inquiry" },
+      { error: "Failed to process inquiry. Please try again." },
       { status: 500 }
     );
   }

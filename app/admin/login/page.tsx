@@ -3,58 +3,48 @@
 import { FormEvent, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import Field from "@/components/Field";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setBusy(true);
 
     const formData = new FormData(event.currentTarget);
+    try {
+      const result = await signIn("credentials", {
+        email: formData.get("email") as string,
+        password: formData.get("password") as string,
+        redirect: false,
+      });
 
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-
-    if (result?.error) {
+      if (!result?.error) return router.push("/admin/dashboard");
       setError("Invalid admin email or password.");
-      return;
+    } catch {
+      setError("Could not reach the server. Please try again.");
     }
-
-    router.push("/admin/dashboard");
+    setBusy(false);
   }
 
   return (
-    <main>
-      <h1>Admin Login</h1>
-
-      <form onSubmit={handleSubmit}>
-        <input
-          type="email"
-          name="email"
-          placeholder="Admin email"
-          required
-        />
-
-        <input
-          type="password"
-          name="password"
-          placeholder="Password"
-          required
-        />
-
-        <button type="submit">
-          Login
+    <main className="wrap section max-w-sm">
+      <h1 className="page-title">Admin login</h1>
+      <form onSubmit={handleSubmit} className="card mt-6 space-y-4">
+        <Field id="admin-email" name="email" type="email" label="Email" autoComplete="username" required />
+        <Field id="admin-password" name="password" type="password" label="Password" autoComplete="current-password" required />
+        {error && (
+          <p role="alert" className="notice-error">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="btn-primary w-full" disabled={busy}>
+          {busy ? "Signing in…" : "Log in"}
         </button>
-
-        {error && <p>{error}</p>}
       </form>
     </main>
   );
