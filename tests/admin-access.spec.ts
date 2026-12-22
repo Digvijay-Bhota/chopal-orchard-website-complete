@@ -8,6 +8,8 @@ import { signInAs } from "./helpers";
 const ADMIN_API: [method: string, path: string][] = [
   ["GET", "/api/admin/dashboard"],
   ["GET", "/api/orders"],
+  ["GET", "/api/orders/export"],
+  ["GET", "/api/admin/orders/x"],
   ["PATCH", "/api/orders/x"],
   ["PATCH", "/api/orders/x/delivery"],
   ["POST", "/api/products"],

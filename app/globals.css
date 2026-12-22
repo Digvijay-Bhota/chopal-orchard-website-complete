@@ -13,7 +13,7 @@
   }
 
   body {
-    @apply bg-mist-50 font-sans text-mist-900;
+    @apply bg-mist-50 font-sans text-mist-900 print:bg-white;
   }
 
   h1,
@@ -30,6 +30,10 @@
   :focus-visible {
     outline: 3px solid theme("colors.ruby.600");
     outline-offset: 2px;
+  }
+
+  @page {
+    margin: 14mm;
   }
 
   ::selection {

@@ -25,7 +25,7 @@ function OrderRow({ order, note }: { order: Row; note?: string | null }) {
   );
 }
 
-function AttentionList({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+function AttentionList({ title, count, href, children }: { title: string; count: number; href: string; children: React.ReactNode }) {
   if (count === 0) return null;
   return (
     <div className="mt-4">
@@ -34,6 +34,9 @@ function AttentionList({ title, count, children }: { title: string; count: numbe
       </h3>
       <ul className="divide-y divide-mist-200">{children}</ul>
       {count > 5 && <p className="text-sm text-mist-600">Showing the 5 oldest of {count}.</p>}
+      <Link href={href} className="link inline-flex min-h-10 items-center text-sm">
+        See all: {title.toLowerCase()}
+      </Link>
     </div>
   );
 }
@@ -55,12 +58,12 @@ function Content({ data }: { data: Dashboard }) {
           <p className="notice-success mt-3">Nothing needs attention.</p>
         ) : (
           <>
-            <AttentionList title="Refund required" count={refunds.count}>
+            <AttentionList title="Refund required" count={refunds.count} href="/admin/orders?status=refund">
               {refunds.orders.map((order) => (
                 <OrderRow key={order.id} order={order} note={order.reason} />
               ))}
             </AttentionList>
-            <AttentionList title="Paid, not shipped" count={toShip.count}>
+            <AttentionList title="Paid, not shipped" count={toShip.count} href="/admin/orders?status=to-ship">
               {toShip.orders.map((order) => (
                 <OrderRow key={order.id} order={order} />
               ))}

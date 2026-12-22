@@ -6,7 +6,13 @@ export const LOW_STOCK_KG = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
-const indiaDate = (at: Date) => new Date(at.getTime() + INDIA_OFFSET_MS).toISOString().slice(0, 10);
+export const indiaDate = (at: Date) => new Date(at.getTime() + INDIA_OFFSET_MS).toISOString().slice(0, 10);
+
+/** Paid orders that have not left yet. */
+export const TO_SHIP = {
+  paymentStatus: PaymentStatus.COMPLETED,
+  status: { in: [OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.PACKED] },
+};
 
 const orderRow = {
   id: true,
@@ -43,10 +49,6 @@ export async function loadDashboard(db: Pick<PrismaClient, "order" | "product">,
   const today = Date.parse(indiaDate(now));
   const dates = Array.from({ length: 30 }, (_, i) => new Date(today - (29 - i) * DAY_MS).toISOString().slice(0, 10));
 
-  const toShip = {
-    paymentStatus: PaymentStatus.COMPLETED,
-    status: { in: [OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.PACKED] },
-  };
   const toRefund = { refundRequired: true };
   const oldest = { orderBy: { createdAt: "asc" as const }, take: 5 };
 
@@ -64,8 +66,8 @@ export async function loadDashboard(db: Pick<PrismaClient, "order" | "product">,
       select: { total: true, createdAt: true },
     }),
     db.order.groupBy({ by: ["status"], _count: { _all: true } }),
-    db.order.count({ where: toShip }),
-    db.order.findMany({ where: toShip, ...oldest, select: orderRow }),
+    db.order.count({ where: TO_SHIP }),
+    db.order.findMany({ where: TO_SHIP, ...oldest, select: orderRow }),
     db.order.count({ where: toRefund }),
     db.order.findMany({ where: toRefund, ...oldest, select: { ...orderRow, refundReason: true } }),
     db.product.findMany({

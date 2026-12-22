@@ -1,0 +1,196 @@
+import { readFile } from "node:fs/promises";
+import { test, expect, Page } from "@playwright/test";
+import { signInAs } from "./helpers";
+
+// The admin pages are real; their APIs are stubbed, so no database is needed.
+
+const order = {
+  id: "o1",
+  orderNumber: "CHP-ORD-1-TEST",
+  status: "PROCESSING",
+  paymentStatus: "COMPLETED",
+  refundRequired: false,
+  total: "500",
+  subtotal: "500",
+  shippingCost: "0",
+  tax: "0",
+  guestName: "Test Buyer",
+  guestEmail: "buyer@example.com",
+  guestPhone: "9000000000",
+  shippingName: "Test Receiver",
+  shippingAddress: "1 Test Road",
+  shippingCity: "Testville",
+  shippingState: "Test State",
+  shippingPincode: "110001",
+  shippingPhone: "9000000000",
+  notes: "Internal note",
+  paymentId: "pay_test",
+  createdAt: "2026-01-01T10:00:00.000Z",
+  items: [
+    { id: "i1", batchCode: "BATCH-TEST-1", quantityKg: "5", unitPrice: "100", totalPrice: "500", product: { name: "Test Apple" } },
+  ],
+};
+
+/** Answers the list API like the server would and records what was asked. */
+async function stubOrders(page: Page, total = 45) {
+  const asked: URLSearchParams[] = [];
+  await page.route(/\/api\/orders(\?.*)?$/, (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    asked.push(params);
+    const current = Number(params.get("page") ?? 1);
+    const matches = params.get("q") === "nobody" ? 0 : total;
+    const orders = matches && current <= Math.ceil(matches / 20) ? [order] : [];
+    return route.fulfill({ json: { orders, total: matches, page: current, pageSize: 20 } });
+  });
+  return asked;
+}
+
+const lastAsked = (asked: URLSearchParams[]) => () => Object.fromEntries(asked.at(-1) ?? []);
+
+test.beforeEach(async ({ context }) => {
+  await signInAs(context);
+});
+
+test("filters go into the URL and the API request", async ({ page }) => {
+  const asked = await stubOrders(page);
+  await page.goto("/admin/orders");
+  await expect(page.getByText("45 orders")).toBeVisible();
+
+  await page.getByLabel("Search").fill("90000 00000");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect.poll(lastAsked(asked)).toEqual({ q: "90000 00000" });
+
+  await page.getByLabel("Status", { exact: true }).selectOption("to-ship");
+  await page.getByLabel("From date").fill("2026-12-01");
+  await page.getByLabel("To date").fill("2026-12-22");
+  const filters = { q: "90000 00000", status: "to-ship", from: "2026-12-01", to: "2026-12-22" };
+  await expect.poll(lastAsked(asked)).toEqual(filters);
+  await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual(filters);
+
+  await page.reload();
+  await expect(page.getByLabel("Search")).toHaveValue("90000 00000");
+  await expect(page.getByLabel("Status", { exact: true })).toHaveValue("to-ship");
+  await expect(page.getByLabel("From date")).toHaveValue("2026-12-01");
+
+  await page.goBack();
+  await expect(page.getByLabel("To date")).toHaveValue("");
+
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/admin\/orders$/);
+  await expect(page.getByLabel("Search")).toHaveValue("");
+  await expect.poll(lastAsked(asked)).toEqual({});
+});
+
+test("pages can be turned, and a page past the end is not a dead end", async ({ page }) => {
+  const asked = await stubOrders(page);
+  await page.goto("/admin/orders?status=refund");
+
+  await expect(page.getByText("Page 1 of 3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Previous" })).toBeDisabled();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Page 2 of 3")).toBeVisible();
+  await expect(page).toHaveURL(/status=refund&page=2/);
+  await expect.poll(lastAsked(asked)).toEqual({ status: "refund", page: "2" });
+
+  await page.goto("/admin/orders?page=9");
+  await page.getByRole("button", { name: "Go to the last page" }).click();
+  await expect(page.getByText("Page 3 of 3")).toBeVisible();
+});
+
+test("no matches and no orders read differently", async ({ page }) => {
+  await stubOrders(page);
+  await page.goto("/admin/orders?q=nobody");
+  await expect(page.getByText("No orders match.")).toBeVisible();
+
+  await stubOrders(page, 0);
+  await page.goto("/admin/orders");
+  await expect(page.getByText("No orders yet.")).toBeVisible();
+});
+
+test("a slow, older answer does not replace a newer one", async ({ page }) => {
+  await page.route(/\/api\/orders(\?.*)?$/, async (route) => {
+    const status = new URL(route.request().url()).searchParams.get("status");
+    if (status === "PACKED") await new Promise((done) => setTimeout(done, 1000));
+    const total = status === "PACKED" ? 7 : status === "SHIPPED" ? 3 : 1;
+    await route.fulfill({ json: { orders: [order], total, page: 1, pageSize: 20 } }).catch(() => {});
+  });
+  await page.goto("/admin/orders");
+  await expect(page.getByText("1 order", { exact: true })).toBeVisible();
+
+  const slow = page.waitForRequest(/status=PACKED/);
+  await page.getByLabel("Status", { exact: true }).selectOption("PACKED");
+  await slow;
+  await page.getByLabel("Status", { exact: true }).selectOption("SHIPPED");
+  await expect(page.getByText("3 orders")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByText("3 orders")).toBeVisible();
+});
+
+test("export downloads the filtered orders, or says why not", async ({ page }) => {
+  await stubOrders(page);
+  const exported: string[] = [];
+  await page.route("**/api/orders/export?*", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    exported.push(params.toString());
+    if (!params.get("from")) {
+      return route.fulfill({ status: 400, json: { error: "Choose a shorter date range and export again." } });
+    }
+    return route.fulfill({
+      body: "Order number\r\n",
+      headers: { "Content-Type": "text/csv", "Content-Disposition": 'attachment; filename="orders-2026-12-22.csv"' },
+    });
+  });
+
+  await page.goto("/admin/orders?page=2");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  await expect(page.getByText("Choose a shorter date range")).toBeVisible();
+
+  await page.getByLabel("From date").fill("2026-12-01");
+  await expect(page.getByText("Choose a shorter date range")).toBeHidden();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("orders-2026-12-22.csv");
+  expect(await readFile(await file.path(), "utf8")).toBe("Order number\r\n");
+  expect(exported).toEqual(["", "from=2026-12-01"]);
+});
+
+test("a paid order is not offered for cancelling", async ({ page }) => {
+  await stubOrders(page);
+  await page.goto("/admin/orders");
+  const options = page.getByLabel("Update status").locator("option");
+  await expect(options).toHaveText(["Select next status…", "Packed"]);
+});
+
+test("the packing slip shows what to send and hides the rest in print", async ({ page }) => {
+  await stubOrders(page, 1);
+  await page.route("**/api/admin/orders/o1", (route) =>
+    route.fulfill({ json: { ...order, paymentStatus: "PENDING" } })
+  );
+  await page.goto("/admin/orders/o1/slip");
+
+  const slip = page.locator("article");
+  for (const text of ["Chopal Apple Orchard", "CHP-ORD-1-TEST", "1 January 2026", "Test Receiver", "1 Test Road", "9000000000", "Test Apple", "BATCH-TEST-1", "Total kg"]) {
+    await expect(slip).toContainText(text);
+  }
+  for (const text of ["Internal note", "pay_test", "500", "₹", "buyer@example.com"]) {
+    await expect(slip).not.toContainText(text);
+  }
+  const warning = page.getByText("This order has not been paid.");
+  await expect(warning).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print" })).toBeVisible();
+
+  await page.emulateMedia({ media: "print" });
+  await expect(warning).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Admin" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Back to orders" })).toBeHidden();
+  await expect(slip).toBeVisible();
+});
+
+test("order details link to the packing slip", async ({ page }) => {
+  await stubOrders(page, 1);
+  await page.goto("/admin/orders");
+  await page.getByRole("button", { name: "View details" }).click();
+  await expect(page.getByRole("link", { name: "Packing slip" })).toHaveAttribute("href", "/admin/orders/o1/slip");
+});

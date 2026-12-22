@@ -14,7 +14,7 @@ export default function AdminNav() {
   if (pathname === "/admin/login") return null;
 
   return (
-    <nav aria-label="Admin" className="bg-pine-950 text-white">
+    <nav aria-label="Admin" className="bg-pine-950 text-white print:hidden">
       <ul className="wrap flex gap-1">
         {LINKS.map(([href, label]) => (
           <li key={href}>
