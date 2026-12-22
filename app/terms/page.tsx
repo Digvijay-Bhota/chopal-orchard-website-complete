@@ -9,7 +9,8 @@ export default function Page() {
       <PolicySection
         heading="Orders and prices"
         items={[
-          "Prices are in Indian rupees. An order is confirmed only after payment succeeds.",
+          "Prices are in Indian rupees. Delivery is charged separately and shown before you pay.",
+          "An order is confirmed only after payment succeeds.",
           "Orders depend on available stock and the harvest. If we cannot supply a paid order, we refund it.",
           "Please give a correct address and a phone number we can reach.",
         ]}

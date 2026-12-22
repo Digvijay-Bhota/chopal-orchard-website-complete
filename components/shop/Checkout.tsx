@@ -12,6 +12,7 @@ import {
   type DetailErrors,
   type Details,
 } from "@/lib/checkoutFields";
+import { DELIVERY_AREAS, deliveryCharge } from "@/lib/delivery";
 import { whatsappLink } from "@/lib/site";
 import { rupees, type Selection } from "./types";
 
@@ -34,7 +35,11 @@ export default function Checkout({
 
   const { product, boxKg, boxes } = selection;
   const quantityKg = boxKg * boxes;
-  const total = product.pricePerKg * quantityKg;
+  const apples = product.pricePerKg * quantityKg;
+  const pincode = details.shippingPincode.trim();
+  const delivery = deliveryCharge(pincode, quantityKg);
+  const outsideArea = /^[0-9]{6}$/.test(pincode) && delivery === null;
+  const total = apples + (delivery ?? 0);
   const maxBoxes = Math.max(1, Math.min(MAX_BOXES, Math.floor(product.stockKg / boxKg)));
 
   async function verify(response: any, dbOrderId: string) {
@@ -67,7 +72,7 @@ export default function Checkout({
 
   async function pay(event: FormEvent) {
     event.preventDefault();
-    if (confirming) return;
+    if (confirming || outsideArea) return;
     setMessage("");
 
     const found = validateDetails(details);
@@ -203,14 +208,25 @@ export default function Checkout({
             <dt className="text-mist-600">
               {quantityKg} kg at {rupees(product.pricePerKg)} per kg
             </dt>
-            <dd>{rupees(total)}</dd>
+            <dd>{rupees(apples)}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-mist-600">Delivery</dt>
+            <dd className="text-right">
+              {delivery !== null ? rupees(delivery) : outsideArea ? "Not available" : "Enter your pincode"}
+            </dd>
           </div>
           <div className="flex justify-between border-t border-mist-200 pt-2 text-lg font-bold">
-            <dt>Total</dt>
+            <dt>{delivery === null ? "Total before delivery" : "Total"}</dt>
             <dd>{rupees(total)}</dd>
           </div>
         </dl>
-        <p className="mt-1 text-xs text-mist-600">Nothing extra is added to this total at checkout.</p>
+        <p className="mt-1 text-xs text-mist-600">We deliver to {DELIVERY_AREAS}.</p>
+        {outsideArea && (
+          <p role="alert" className="notice-error mt-4">
+            We do not deliver to {pincode} yet. Message us on WhatsApp and we will see what we can do.
+          </p>
+        )}
 
         {message && (
           <p role="alert" className="notice-error mt-4">
@@ -233,11 +249,11 @@ export default function Checkout({
         </p>
         <button
           type="submit"
-          disabled={busy || confirming || quantityKg > product.stockKg}
+          disabled={busy || confirming || outsideArea || quantityKg > product.stockKg}
           className="btn-primary mt-4 w-full"
         >
           {(busy || (confirming && !message)) && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-          {confirming ? "Confirming payment" : `Pay ${rupees(total)}`}
+          {confirming ? "Confirming payment" : delivery === null ? "Pay now" : `Pay ${rupees(total)}`}
         </button>
         <a
           href={whatsappLink(

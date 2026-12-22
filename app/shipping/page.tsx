@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PolicyPage, { PolicySection } from "@/components/PolicyPage";
+import { DELIVERY_ZONES } from "@/lib/delivery";
 
 export const metadata: Metadata = { title: "Shipping Policy" };
 
@@ -16,7 +17,8 @@ export default function Page() {
       <PolicySection
         heading="Where and when"
         items={[
-          "We deliver to addresses in India that our courier partners reach.",
+          ...DELIVERY_ZONES.map((zone) => `We deliver to ${zone.areas}.`),
+          "For other places, message us on WhatsApp before you order.",
           "Orders are normally dispatched within 3 working days of payment. Pre-orders are dispatched when the harvest starts.",
           "Delivery usually takes 3 to 7 working days after dispatch. Weather and road closures in the hills can add delay.",
         ]}
@@ -24,7 +26,10 @@ export default function Page() {
       <PolicySection
         heading="Charges and tracking"
         items={[
-          "Delivery is included in the price shown at checkout.",
+          ...DELIVERY_ZONES.map(
+            (zone) => `Delivery costs ₹${zone.chargePer5Kg} for every 5 kg, on top of the price of the apples.`
+          ),
+          "Checkout shows the delivery charge and the total before you pay.",
           "You can follow your order on the Track my order page with your order number and phone number.",
           "If we cannot deliver to your address, we will contact you and refund the payment.",
         ]}

@@ -8,6 +8,7 @@ An online shop and admin panel for an apple orchard in Chopal, Shimla, Himachal 
 
 **Customers**
 - Buy apples in 5 kg or 10 kg boxes and pay online with Razorpay
+- See the delivery charge for your pincode before paying
 - Track an order with the order number and phone number
 - Trace a box back to its harvest batch
 - Request an orchard visit or send a wholesale enquiry
@@ -20,6 +21,7 @@ An online shop and admin panel for an apple orchard in Chopal, Shimla, Himachal 
 ## 🧠 Engineering highlights
 
 - **Payments are verified on the server.** Razorpay signatures are checked before an order is marked paid.
+- **Delivery is priced on the server.** The charge comes from the pincode, never from the browser.
 - **Repeat webhooks are safe.** Only a pending order can be claimed as paid, so a second delivery of the same event changes nothing.
 - **No overselling.** Stock is held for 15 minutes during checkout and reduced only after payment.
 - **Private data stays private.** Admin pages and admin APIs require an admin login, and order search text is kept out of URLs.
