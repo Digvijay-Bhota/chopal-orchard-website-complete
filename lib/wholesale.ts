@@ -15,18 +15,18 @@ const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 const enquirySchema = z.object({
   companyName: text(2, 150),
   contactName: text(2, 100),
-  email: z.string().trim().max(254).email(),
+  email: z.string().trim().max(254).pipe(z.email()),
   phone: text(10, 25),
   designation: z.string().trim().max(100).nullish(),
-  businessType: z.nativeEnum(BusinessType),
+  businessType: z.enum(BusinessType),
   // The upper limits keep the numbers inside what the database columns hold.
   annualVolumeKg: z.number().positive().max(1_000_000_000),
   targetPrice: z.number().min(0).max(10_000_000).nullish(),
-  varieties: z.array(z.nativeEnum(AppleVariety)).min(1),
+  varieties: z.array(z.enum(AppleVariety)).min(1),
   deliveryCity: text(2, 100),
   deliveryState: text(2, 100),
   deliveryPincode: text(6, 10),
-  packagingType: z.nativeEnum(PackagingType).default(PackagingType.CARTON_10KG),
+  packagingType: z.enum(PackagingType).default(PackagingType.CARTON_10KG),
   deliveryFrequency: text(1, 50).default("MONTHLY"),
   startDate: z.string().max(10).nullish(),
   contractMonths: z.number().int().min(1).max(120).default(12),
@@ -60,7 +60,7 @@ function readEnquiry(body: unknown, now: Date) {
     return "Choose from the listed varieties";
   }
   const parsed = enquirySchema.safeParse(body);
-  if (!parsed.success) return MESSAGES[parsed.error.issues[0].path[0]] ?? "The request could not be read.";
+  if (!parsed.success) return MESSAGES[String(parsed.error.issues[0].path[0])] ?? "The request could not be read.";
   const { startDate, designation, targetPrice, specialRequirements, ...rest } = parsed.data;
   const start = startDate ? visitDay(startDate) : now;
   if (!start) return MESSAGES.startDate;

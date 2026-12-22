@@ -50,6 +50,7 @@ prisma/                   # schema.prisma, seed.ts, sql/
 tests/                    # Playwright browser tests
 unit/                     # Unit tests
 proxy.ts                  # Admin-only access to /admin pages
+next.config.ts            # Security headers
 tailwind.config.ts        # Colour palette
 vercel.json               # Only main deploys automatically
 ```
@@ -88,14 +89,6 @@ RAZORPAY_WEBHOOK_SECRET="..."
 RESEND_API_KEY="re_..."
 EMAIL_FROM="Your Shop <orders@your-domain>"
 OWNER_ALERT_EMAIL="you@your-domain"
-
-# ── SendGrid and Twilio (optional, admin notifications API only) ──
-SENDGRID_API_KEY="SG."
-SENDGRID_FROM_EMAIL="orders@chopalorchard.com"
-TWILIO_ACCOUNT_SID="AC..."
-TWILIO_AUTH_TOKEN="..."
-TWILIO_PHONE_NUMBER="+91..."
-WHATSAPP_BUSINESS_NUMBER="+91..."
 
 # ── Weather ──
 OPENWEATHERMAP_API_KEY="..."
@@ -193,6 +186,12 @@ GitHub Actions runs the same checks on every pull request and on pushes to
 
 Add product and batch photos in the admin as `https://` links. Cloudinary and
 Unsplash links are requested at a smaller size.
+
+### Security headers
+
+`next.config.ts` sends them on every page, including a Content-Security-Policy.
+A new outside script, frame or API called from the browser has to be added there,
+or the browser blocks it. Photos may come from any `https://` address.
 
 ### Razorpay Setup
 
