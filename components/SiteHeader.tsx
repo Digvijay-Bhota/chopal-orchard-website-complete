@@ -42,7 +42,7 @@ export default function SiteHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className="inline-flex min-h-12 items-center text-sm font-semibold text-mist-700 hover:text-ruby-700"
+              className="inline-flex min-h-12 min-w-11 items-center justify-center text-sm font-semibold text-mist-700 hover:text-ruby-700"
             >
               {link.label}
             </Link>

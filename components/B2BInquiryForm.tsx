@@ -4,6 +4,7 @@
 
 import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
+import FormError from "@/components/FormError";
 import SentNotice from "@/components/SentNotice";
 import { useToday } from "@/components/useToday";
 import { BUSINESS_TYPES, FREQUENCIES, PACKAGING, VARIETIES } from "@/lib/enquiry";
@@ -102,7 +103,7 @@ export default function B2BInquiryForm() {
           </SentNotice>
         ) : (
           <form onSubmit={submit} className="card mt-8 space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="b2b-companyName" name="companyName" label="Company name" autoComplete="organization" required minLength={2} />
               <Field id="b2b-contactName" name="contactName" label="Your name" autoComplete="name" required minLength={2} />
               <Field id="b2b-email" name="email" type="email" label="Email" autoComplete="email" required />
@@ -137,7 +138,7 @@ export default function B2BInquiryForm() {
               onInvalidCapture={(event) => (event.currentTarget.open = true)}
             >
               <summary className="cursor-pointer py-3 text-sm font-semibold">More details (optional)</summary>
-              <div className="mb-3 mt-1 grid gap-4 sm:grid-cols-2">
+              <div className="mb-3 mt-1 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Select id="b2b-packagingType" name="packagingType" label="Packaging" options={Object.entries(PACKAGING)} />
                 <Select id="b2b-deliveryFrequency" name="deliveryFrequency" label="How often" options={Object.entries(FREQUENCIES)} />
                 <Field id="b2b-startDate" name="startDate" type="date" label="Start date" min={today} />
@@ -153,11 +154,7 @@ export default function B2BInquiryForm() {
               </div>
             </details>
 
-            {error && (
-              <p role="alert" className="notice-error">
-                {error}
-              </p>
-            )}
+            {error && <FormError message={error} ask="Hi! I need help with a wholesale enquiry." />}
             <button type="submit" className="btn-primary w-full" disabled={busy}>
               {busy ? "Sending…" : "Send enquiry"}
             </button>

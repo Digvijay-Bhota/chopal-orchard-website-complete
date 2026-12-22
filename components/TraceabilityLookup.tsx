@@ -32,14 +32,18 @@ export default function TraceabilityLookup() {
 
     setLoading(true);
     setError("");
+    // Only reads, so a stuck request can safely be dropped and tried again.
+    const abort = new AbortController();
+    const giveUp = window.setTimeout(() => abort.abort(), 20_000);
     try {
-      const response = await fetch(`/api/traceability?batchCode=${encodeURIComponent(clean)}`);
+      const response = await fetch(`/api/traceability?batchCode=${encodeURIComponent(clean)}`, { signal: abort.signal });
       const data = await response.json().catch(() => null);
       if (response.ok && data?.batchCode) setBatch(data);
       else setError(data?.error || "Could not check that code. Please try again.");
     } catch {
       setError("Could not reach the server. Check your connection and try again.");
     } finally {
+      window.clearTimeout(giveUp);
       setLoading(false);
     }
   }
@@ -51,10 +55,11 @@ export default function TraceabilityLookup() {
         <label htmlFor="batch-code" className="label">
           Batch code
         </label>
-        <div className="flex gap-2">
+        {/* Wraps when the text is very large, so the button stays on the screen. */}
+        <div className="flex flex-wrap gap-2">
           <input
             id="batch-code"
-            className="input min-w-0 flex-1"
+            className="input min-w-0 flex-1 basis-24"
             value={code}
             onChange={(e) => setCode(e.target.value)}
             autoCapitalize="characters"

@@ -50,6 +50,10 @@ const products = [
   }),
 ];
 
+/** A slug like this fails the first time it is asked for, then works: for "Try again". */
+const DOWN_ONCE = /^sample-down-once-[a-z0-9]+$/;
+const failedOnce = new Set();
+
 const only = (object, keys) => Object.keys(object ?? {}).every((key) => keys.includes(key));
 const unsupported = (args) => new Error(`Fake database does not support ${JSON.stringify(args)}`);
 
@@ -247,6 +251,11 @@ client.PrismaClient = class FakePrismaClient {
         throw unsupported(args);
       }
       if (where.slug === DOWN_SLUG) throw new Error("Sample database failure");
+      if (DOWN_ONCE.test(where.slug)) {
+        if (failedOnce.has(where.slug)) return product(where.slug, "Sample Apple Back Again");
+        failedOnce.add(where.slug);
+        throw new Error("Sample database failure");
+      }
       const slug = where.slug ?? where.id;
       const key = /^review-([a-z0-9-]+)$/.exec(slug)?.[1];
       if (key) addReviewOrder(key);

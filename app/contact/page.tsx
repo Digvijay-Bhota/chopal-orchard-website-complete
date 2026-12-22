@@ -13,7 +13,7 @@ export default function Page() {
           "WhatsApp is the quickest way, using the link below.",
           <>
             Phone and WhatsApp:{" "}
-            <a className="link" href={`tel:+${WHATSAPP_NUMBER}`}>
+            <a className="link whitespace-nowrap" href={`tel:+${WHATSAPP_NUMBER}`}>
               {PHONE_DISPLAY}
             </a>
           </>,

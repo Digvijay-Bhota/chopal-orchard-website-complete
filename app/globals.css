@@ -8,7 +8,14 @@
  */
 
 @layer base {
+  /* Anchored sections and keyboard focus stay clear of the sticky header. */
   html {
+    scroll-padding-top: 5rem;
+  }
+
+  /* Glide only while no focus ring is showing. Chrome does not scroll again for an element that
+     is in view mid-glide, so a glide still running can carry the keyboard focus off screen. */
+  html:not(:has(:focus-visible)) {
     scroll-behavior: smooth;
   }
 
@@ -20,11 +27,6 @@
   h2,
   h3 {
     @apply font-serif font-bold tracking-tight text-mist-900;
-  }
-
-  /* Keep anchored sections clear of the sticky header. */
-  [id] {
-    scroll-margin-top: 5rem;
   }
 
   :focus-visible {

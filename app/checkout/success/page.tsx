@@ -175,7 +175,7 @@ function Success() {
       <div className="text-center">
         <h1 className="page-title text-balance">{headline(order)}</h1>
         <p className="mt-3 text-mist-600">Order number</p>
-        <p className="select-all break-all font-mono text-lg font-bold">{order.orderNumber}</p>
+        <p className="select-all break-words font-mono text-lg font-bold">{order.orderNumber}</p>
         <CopyOrderNumber value={order.orderNumber}>
           <Link href={trackHref} className="btn-outline">
             Track this order

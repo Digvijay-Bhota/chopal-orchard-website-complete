@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductReviews from "@/components/ProductReviews";
+import FavouriteButton from "@/components/shop/FavouriteButton";
 import ProductBuy from "@/components/shop/ProductBuy";
 import { HarvestDates, PricePerKg, StatusBadge } from "@/components/shop/ProductParts";
 import { varietyName } from "@/lib/enquiry";
@@ -35,7 +36,10 @@ export default async function ApplePage({ params }: Props) {
       </Link>
 
       <ProductBuy product={product}>
-        <StatusBadge product={product} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <StatusBadge product={product} />
+          <FavouriteButton slug={product.slug} name={product.name} />
+        </div>
         <h1 className="page-title mt-3">{product.name}</h1>
         <p className="mt-1 text-sm text-mist-600">{varietyName(product.variety)}</p>
         <p className="mt-3 font-semibold text-mist-800">{product.tagline}</p>
