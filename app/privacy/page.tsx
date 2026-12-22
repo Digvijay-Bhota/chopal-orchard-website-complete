@@ -1,22 +1,40 @@
 import type { Metadata } from "next";
-import DraftPage from "@/components/DraftPage";
+import PolicyPage, { PolicySection } from "@/components/PolicyPage";
 
-export const metadata: Metadata = { title: "Privacy Policy (draft)", robots: { index: false } };
+export const metadata: Metadata = { title: "Privacy Policy" };
 
 export default function Page() {
   return (
-    <DraftPage title="Privacy Policy">
-      <p>
-        We collect the name, email, phone number and address you enter in order to handle orders,
-        tour bookings and wholesale enquiries. Payments are processed by Razorpay. Emails are sent
-        through Resend. The site is hosted on Vercel and uses its analytics tools.
-      </p>
-      <ul className="list-disc pl-6">
-        <li>Other services that receive data: [list]</li>
-        <li>How long we keep data: [period]</li>
-        <li>How to ask for your data to be corrected or deleted: [email]</li>
-        <li>Person responsible: [name]</li>
-      </ul>
-    </DraftPage>
+    <PolicyPage title="Privacy Policy">
+      <PolicySection
+        heading="What we collect"
+        items={[
+          "The name, email, phone number and address you enter for an order, visit request or wholesale enquiry.",
+          "Your IP address, used briefly to limit spam and abuse.",
+          "Payments are handled by Razorpay. We do not see or store your card, bank or UPI PIN details.",
+        ]}
+      />
+      <PolicySection
+        heading="How we use it"
+        items={[
+          "To prepare, deliver and support your order or request.",
+          "We do not sell your information or use it for advertising.",
+        ]}
+      />
+      <PolicySection
+        heading="Who else handles it"
+        items={[
+          "Razorpay for payments, Resend for order emails, Vercel for hosting and analytics, and Supabase for the database.",
+          "Courier partners receive the delivery details they need.",
+        ]}
+      />
+      <PolicySection
+        heading="Your choices"
+        items={[
+          "We keep records for as long as needed to serve your order and meet legal duties.",
+          "Message us on WhatsApp to see, correct or delete your information.",
+        ]}
+      />
+    </PolicyPage>
   );
 }
