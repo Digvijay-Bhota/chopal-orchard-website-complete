@@ -95,6 +95,29 @@ test("a failed verification shows a message on the page", async ({ page }) => {
 
   await expect(page.locator("#checkout").getByRole("alert")).toContainText("could not verify");
   expect(dialogs).toBe(0);
+  // The money may already be taken, so paying again must stay blocked.
+  await expect(page.getByRole("button", { name: "Confirming payment" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^Pay / })).toHaveCount(0);
+});
+
+test("pay stays disabled while the payment is being confirmed", async ({ page }) => {
+  await stub(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/payment/verify", async (route) => {
+    await held;
+    await route.fulfill({ json: { success: true, orderId: "db_test" } });
+  });
+  await page.route("**/api/orders/db_test", (route) => route.fulfill({ status: 404, json: {} }));
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /5 kg box/ }).click();
+  await fillDetails(page);
+  await page.getByRole("button", { name: "Pay ₹500" }).click();
+
+  await expect(page.getByRole("button", { name: "Confirming payment" })).toBeDisabled();
+  release();
+  await expect(page).toHaveURL(/\/checkout\/success/);
 });
 
 test("outside the harvest the season is closed", async ({ page }) => {

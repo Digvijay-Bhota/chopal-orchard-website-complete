@@ -154,6 +154,8 @@ function Checkout({
   const [details, setDetails] = useState<Details>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Set once Razorpay reports success. Never cleared: paying again could charge twice.
+  const [confirming, setConfirming] = useState(false);
   // Sent on retry so the server can release this browser's earlier stock hold.
   const previousOrder = useRef<{ dbOrderId: string; razorpayOrderId: string } | null>(null);
 
@@ -192,6 +194,7 @@ function Checkout({
 
   async function pay(event: FormEvent) {
     event.preventDefault();
+    if (confirming) return;
     setMessage("");
 
     if (!(window as any).Razorpay) {
@@ -231,7 +234,10 @@ function Checkout({
         // Seconds. Matches the 15 minute stock hold on the server.
         timeout: 900,
         prefill: { name: details.guestName, email: details.guestEmail, contact: details.guestPhone },
-        handler: (response: any) => verify(response, data.dbOrderId),
+        handler: (response: any) => {
+          setConfirming(true);
+          verify(response, data.dbOrderId);
+        },
         theme: { color: "#a82626" },
       });
       razorpay.on("payment.failed", (response: any) => {
@@ -318,11 +324,11 @@ function Checkout({
       <div className="mt-6 flex flex-col sm:flex-row gap-3">
         <button
           type="submit"
-          disabled={busy || quantityKg > product.stockKg}
+          disabled={busy || confirming || quantityKg > product.stockKg}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-ruby-700 hover:bg-ruby-600 text-white px-6 py-3 font-semibold disabled:opacity-50"
         >
-          {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-          Pay {rupees(total)}
+          {(busy || (confirming && !message)) && <Loader2 className="w-4 h-4 animate-spin" />}
+          {confirming ? "Confirming payment" : `Pay ${rupees(total)}`}
         </button>
         <a
           href={whatsappLink(
