@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Field from "@/components/Field";
+import { statusLabel } from "@/lib/orderStatus";
 
 type OrderItem = {
   id: string;
@@ -360,834 +362,224 @@ export default function AdminOrdersPage() {
   }
 
   function viewOrder(order: Order) {
-    console.log(
-      "VIEW ORDER CLICKED:",
-      order
-    );
-
+    setError("");
     setSelectedOrder(order);
-
     populateDeliveryFields(order);
-
-    window.setTimeout(() => {
-      document
-        .getElementById("order-details")
-        ?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-    }, 50);
+    window.scrollTo(0, 0);
   }
 
   function closeOrderDetails() {
     setSelectedOrder(null);
+    setError("");
+  }
 
-    setDeliveryDate("");
-    setTrackingNumber("");
-    setTrackingUrl("");
-    setNotes("");
+  async function markRefundDone(order: Order) {
+    if (!window.confirm("Have you already made this refund in Razorpay?")) return;
+    try {
+      setError("");
+      const response = await fetch(`/api/orders/${order.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refundDone: true }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not record the refund.");
+      const merged = { ...order, ...data.order } as Order;
+      setSelectedOrder(merged);
+      setOrders((current) => current.map((item) => (item.id === merged.id ? merged : item)));
+    } catch (error) {
+      console.error(error);
+      setError(error instanceof Error ? error.message : "Could not record the refund.");
+    }
+  }
+
+  const refundWarning = (order: Order) =>
+    order.refundRequired && (
+      <p className="notice-error mt-3 font-bold">
+        REFUND REQUIRED: {order.refundReason}. Refund in the Razorpay dashboard.
+      </p>
+    );
+
+  const statusSelect = (order: Order) => {
+    const statuses = getAvailableStatuses(order.status, order.paymentStatus);
+    if (statuses.length === 0) return null;
+    return (
+      <div className="mt-3">
+        <label htmlFor={`status-${order.id}`} className="label">
+          Update status
+        </label>
+        <select
+          id={`status-${order.id}`}
+          className="input"
+          value=""
+          disabled={updatingOrderId === order.id}
+          onChange={(event) => {
+            if (event.target.value) updateOrderStatus(order.id, event.target.value);
+          }}
+        >
+          <option value="">
+            {updatingOrderId === order.id ? "Updating…" : "Select next status…"}
+          </option>
+          {statuses.map((status) => (
+            <option key={status} value={status}>
+              {statusLabel(status)}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  };
+
+  const summary = (order: Order) => (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="badge">{statusLabel(order.status)}</span>
+        <span className={`badge ${order.paymentStatus === "COMPLETED" ? "bg-pine-100 text-pine-900" : ""}`}>
+          Payment: {order.paymentStatus}
+        </span>
+      </div>
+      <h2 className="mt-3 text-lg">{getCustomerName(order)}</h2>
+      <p className="text-2xl font-bold">{formatMoney(order.total, order.currency || "INR")}</p>
+      <p className="break-all font-mono text-xs text-mist-600">{order.orderNumber}</p>
+      <p className="text-sm text-mist-600">{new Date(order.createdAt).toLocaleString("en-IN")}</p>
+      {refundWarning(order)}
+    </>
+  );
+
+  const errorBox = error && (
+    <p role="alert" className="notice-error sticky top-2 z-10 mt-4">
+      {error}
+    </p>
+  );
+
+  if (selectedOrder) {
+    const order = selectedOrder;
+    const phone = order.shippingPhone || order.guestPhone;
+    const money = (amount: string | number) => formatMoney(amount, order.currency || "INR");
+
+    return (
+      <main className="wrap max-w-2xl py-6">
+        <button type="button" className="btn-outline" onClick={closeOrderDetails}>
+          Back to orders
+        </button>
+        <h1 className="page-title mt-4">Order details</h1>
+        {errorBox}
+
+        <section className="card mt-4">
+          {summary(order)}
+          {order.refundRequired && (
+            <button type="button" className="btn-danger mt-3 w-full" onClick={() => markRefundDone(order)}>
+              Mark refund done
+            </button>
+          )}
+          {statusSelect(order)}
+          {order.paymentId && <p className="mt-3 break-all text-sm">Payment ID: {order.paymentId}</p>}
+          {order.paymentMethod && <p className="text-sm">Payment method: {order.paymentMethod}</p>}
+        </section>
+
+        <section className="card mt-4">
+          <h2 className="text-lg">Ship to</h2>
+          <address className="mt-2 text-sm not-italic leading-relaxed">
+            {order.shippingName}
+            <br />
+            {order.shippingAddress}
+            <br />
+            {order.shippingCity}, {order.shippingState} {order.shippingPincode}
+          </address>
+          {order.guestEmail && <p className="mt-2 break-all text-sm">{order.guestEmail}</p>}
+          {phone && (
+            <a href={`tel:${phone}`} className="btn-outline mt-3 w-full">
+              Call {phone}
+            </a>
+          )}
+        </section>
+
+        <section className="card mt-4">
+          <h2 className="text-lg">Items</h2>
+          {order.items.length === 0 && <p className="mt-2 text-sm">No items found.</p>}
+          <ul className="mt-2 divide-y divide-mist-200">
+            {order.items.map((item) => (
+              <li key={item.id} className="flex justify-between gap-3 py-2 text-sm">
+                <span>
+                  {item.product.name}, {Number(item.quantityKg)} kg at {money(item.unitPrice)}
+                  {item.batchCode && <span className="block text-mist-600">Batch {item.batchCode}</span>}
+                </span>
+                <span className="shrink-0 font-semibold">{money(item.totalPrice)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-2 space-y-1 border-t border-mist-200 pt-2 text-sm">
+            {[
+              ["Subtotal", order.subtotal],
+              ["Shipping", order.shippingCost],
+              ["Tax", order.tax],
+              ["Total", order.total],
+            ].map(([label, amount]) => (
+              <div key={label} className="flex justify-between">
+                <dt>{label}</dt>
+                <dd>{money(amount)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <form
+          className="card mt-4 space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveDeliveryInformation();
+          }}
+        >
+          <h2 className="text-lg">Delivery information</h2>
+          <Field id="delivery-date" type="date" label="Delivery date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
+          <Field id="tracking-number" label="Tracking number" value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} />
+          <Field id="tracking-url" type="url" label="Tracking link" placeholder="https://" value={trackingUrl} onChange={(e) => setTrackingUrl(e.target.value)} />
+          <div>
+            <label htmlFor="order-notes" className="label">
+              Notes
+            </label>
+            <textarea id="order-notes" rows={4} className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </div>
+          <button type="submit" className="btn-primary w-full" disabled={savingDelivery}>
+            {savingDelivery ? "Saving…" : "Save delivery information"}
+          </button>
+        </form>
+      </main>
+    );
   }
 
   return (
-    <main>
-      <h1>Order Management</h1>
+    <main className="wrap max-w-3xl py-8">
+      <h1 className="page-title">Orders</h1>
+      {errorBox}
 
       {loading && (
-        <p>Loading orders...</p>
+        <div role="status" className="mt-4 space-y-3">
+          <span className="sr-only">Loading orders…</span>
+          <div className="skeleton h-40" />
+          <div className="skeleton h-40" />
+        </div>
       )}
-
-      {error && (
-        <p
-          style={{
-            color: "red",
-            background: "#fee2e2",
-            padding: "12px",
-            borderRadius: "6px",
-            marginBottom: "20px",
-          }}
-        >
-          {error}
-        </p>
+      {!loading && error && orders.length === 0 && (
+        <button type="button" className="btn-outline mt-3" onClick={loadOrders}>
+          Try again
+        </button>
       )}
+      {!loading && !error && orders.length === 0 && <p className="notice mt-4">No orders yet.</p>}
 
-      {/* ================================================== */}
-      {/* SELECTED ORDER DETAILS */}
-      {/* ================================================== */}
-
-      {selectedOrder && (
-        <section
-          id="order-details"
-          style={{
-            border: "3px solid #000",
-            padding: "24px",
-            marginBottom: "30px",
-          }}
-        >
-          <h2>Order Details</h2>
-
-          <h3>
-            #{selectedOrder.orderNumber}
-          </h3>
-
-          <p>
-            Status:{" "}
-            <strong>
-              {selectedOrder.status}
-            </strong>
-          </p>
-
-          <p>
-            Payment Status:{" "}
-            <strong>
-              {selectedOrder.paymentStatus}
-            </strong>
-          </p>
-
-          {selectedOrder.refundRequired && (
-            <div>
-            <p style={{ color: "#b00020", fontWeight: 700 }}>
-              REFUND REQUIRED: {selectedOrder.refundReason}. Refund in the Razorpay dashboard.
-            </p>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (!window.confirm("Have you already made this refund in Razorpay?")) return;
-                  const res = await fetch(`/api/orders/${selectedOrder.id}`, {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ refundDone: true }),
-                  });
-                  if (res.ok) window.location.reload();
-                }}
-              >
-                Mark refund done
+      {!loading && (
+        <div className="mt-4 space-y-3">
+          {orders.map((order) => (
+            <article key={order.id} className="card">
+              {summary(order)}
+              {statusSelect(order)}
+              <button type="button" className="btn-outline mt-3 w-full" onClick={() => viewOrder(order)}>
+                View details
               </button>
-            </div>
-          )}
-
-          {selectedOrder.paymentId && (
-            <p>
-              Payment ID:{" "}
-              {selectedOrder.paymentId}
-            </p>
-          )}
-
-          {selectedOrder.paymentMethod && (
-            <p>
-              Payment Method:{" "}
-              {selectedOrder.paymentMethod}
-            </p>
-          )}
-
-          {/* ================================================== */}
-          {/* STATUS CONTROL */}
-          {/* ================================================== */}
-
-          {getAvailableStatuses(
-            selectedOrder.status,
-            selectedOrder.paymentStatus
-          ).length > 0 && (
-            <div
-              style={{
-                marginTop: "20px",
-                marginBottom: "20px",
-              }}
-            >
-              <label
-                htmlFor="selected-order-status"
-                style={{
-                  display: "block",
-                  fontWeight: "bold",
-                  marginBottom: "8px",
-                }}
-              >
-                Update Order Status
-              </label>
-
-              <select
-                id="selected-order-status"
-                value=""
-                disabled={
-                  updatingOrderId ===
-                  selectedOrder.id
-                }
-                onChange={(event) => {
-                  const newStatus =
-                    event.target.value;
-
-                  if (!newStatus) {
-                    return;
-                  }
-
-                  updateOrderStatus(
-                    selectedOrder.id,
-                    newStatus
-                  );
-                }}
-                style={{
-                  padding: "10px",
-                  minWidth: "220px",
-                  border:
-                    "1px solid #999",
-                  borderRadius: "6px",
-                }}
-              >
-                <option value="">
-                  Select next status...
-                </option>
-
-                {getAvailableStatuses(
-                  selectedOrder.status,
-                  selectedOrder.paymentStatus
-                ).map((status) => (
-                  <option
-                    key={status}
-                    value={status}
-                  >
-                    {status}
-                  </option>
-                ))}
-              </select>
-
-              {updatingOrderId ===
-                selectedOrder.id && (
-                <p>
-                  Updating order...
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* ================================================== */}
-          {/* CUSTOMER */}
-          {/* ================================================== */}
-
-          <h3>Customer</h3>
-
-          <p>
-            Name:{" "}
-            {getCustomerName(
-              selectedOrder
-            )}
-          </p>
-
-          {selectedOrder.guestEmail && (
-            <p>
-              Email:{" "}
-              {selectedOrder.guestEmail}
-            </p>
-          )}
-
-          {selectedOrder.guestPhone && (
-            <p>
-              Phone:{" "}
-              {selectedOrder.guestPhone}
-            </p>
-          )}
-
-          {/* ================================================== */}
-          {/* SHIPPING ADDRESS */}
-          {/* ================================================== */}
-
-          <h3>Shipping Address</h3>
-
-          <p>
-            {selectedOrder.shippingName}
-          </p>
-
-          <p>
-            {selectedOrder.shippingAddress}
-          </p>
-
-          <p>
-            {selectedOrder.shippingCity},{" "}
-            {selectedOrder.shippingState}{" "}
-            {selectedOrder.shippingPincode}
-          </p>
-
-          <p>
-            Phone:{" "}
-            {selectedOrder.shippingPhone}
-          </p>
-
-          {/* ================================================== */}
-          {/* ORDER ITEMS */}
-          {/* ================================================== */}
-
-          <h3>Order Items</h3>
-
-          {selectedOrder.items.length ===
-            0 && (
-            <p>No items found.</p>
-          )}
-
-          {selectedOrder.items.length >
-            0 && (
-            <div>
-              {selectedOrder.items.map(
-                (item) => (
-                  <article
-                    key={item.id}
-                    style={{
-                      marginBottom:
-                        "20px",
-                    }}
-                  >
-                    <h4>
-                      {
-                        item.product
-                          .name
-                      }
-                    </h4>
-
-                    <p>
-                      Variety:{" "}
-                      {
-                        item.product
-                          .variety
-                      }
-                    </p>
-
-                    <p>
-                      Quantity:{" "}
-                      {item.quantityKg} kg
-                    </p>
-
-                    <p>
-                      Unit Price:{" "}
-                      {formatMoney(
-                        item.unitPrice,
-                        selectedOrder.currency ||
-                          "INR"
-                      )}
-                    </p>
-
-                    <p>
-                      Total:{" "}
-                      {formatMoney(
-                        item.totalPrice,
-                        selectedOrder.currency ||
-                          "INR"
-                      )}
-                    </p>
-
-                    {item.batchCode && (
-                      <p>
-                        Batch:{" "}
-                        {
-                          item.batchCode
-                        }
-                      </p>
-                    )}
-                  </article>
-                )
-              )}
-            </div>
-          )}
-
-          {/* ================================================== */}
-          {/* PAYMENT SUMMARY */}
-          {/* ================================================== */}
-
-          <h3>Payment Summary</h3>
-
-          <p>
-            Subtotal:{" "}
-            {formatMoney(
-              selectedOrder.subtotal,
-              selectedOrder.currency ||
-                "INR"
-            )}
-          </p>
-
-          <p>
-            Shipping:{" "}
-            {formatMoney(
-              selectedOrder.shippingCost,
-              selectedOrder.currency ||
-                "INR"
-            )}
-          </p>
-
-          <p>
-            Tax:{" "}
-            {formatMoney(
-              selectedOrder.tax,
-              selectedOrder.currency ||
-                "INR"
-            )}
-          </p>
-
-          <p>
-            <strong>
-              Total:{" "}
-              {formatMoney(
-                selectedOrder.total,
-                selectedOrder.currency ||
-                  "INR"
-              )}
-            </strong>
-          </p>
-
-          {/* ================================================== */}
-          {/* DELIVERY INFORMATION EDITOR */}
-          {/* ================================================== */}
-
-          <section
-            style={{
-              marginTop: "30px",
-              padding: "20px",
-              border:
-                "2px solid #ccc",
-              borderRadius: "8px",
-            }}
-          >
-            <h3>
-              Delivery Information
-            </h3>
-
-            <div
-              style={{
-                display: "grid",
-                gap: "16px",
-              }}
-            >
-              {/* DELIVERY DATE */}
-
-              <div>
-                <label
-                  htmlFor="delivery-date"
-                  style={{
-                    display: "block",
-                    fontWeight: "bold",
-                    marginBottom:
-                      "6px",
-                  }}
-                >
-                  Delivery Date
-                </label>
-
-                <input
-                  id="delivery-date"
-                  type="date"
-                  value={deliveryDate}
-                  onChange={(event) =>
-                    setDeliveryDate(
-                      event.target.value
-                    )
-                  }
-                  style={{
-                    width: "100%",
-                    maxWidth: "400px",
-                    padding: "10px",
-                    border:
-                      "1px solid #999",
-                    borderRadius: "6px",
-                  }}
-                />
-              </div>
-
-              {/* TRACKING NUMBER */}
-
-              <div>
-                <label
-                  htmlFor="tracking-number"
-                  style={{
-                    display: "block",
-                    fontWeight: "bold",
-                    marginBottom:
-                      "6px",
-                  }}
-                >
-                  Tracking Number
-                </label>
-
-                <input
-                  id="tracking-number"
-                  type="text"
-                  value={trackingNumber}
-                  onChange={(event) =>
-                    setTrackingNumber(
-                      event.target.value
-                    )
-                  }
-                  placeholder="Enter tracking number"
-                  style={{
-                    width: "100%",
-                    maxWidth: "500px",
-                    padding: "10px",
-                    border:
-                      "1px solid #999",
-                    borderRadius: "6px",
-                  }}
-                />
-              </div>
-
-              {/* TRACKING URL */}
-
-              <div>
-                <label
-                  htmlFor="tracking-url"
-                  style={{
-                    display: "block",
-                    fontWeight: "bold",
-                    marginBottom:
-                      "6px",
-                  }}
-                >
-                  Tracking URL
-                </label>
-
-                <input
-                  id="tracking-url"
-                  type="url"
-                  value={trackingUrl}
-                  onChange={(event) =>
-                    setTrackingUrl(
-                      event.target.value
-                    )
-                  }
-                  placeholder="https://tracking.example.com/..."
-                  style={{
-                    width: "100%",
-                    maxWidth: "600px",
-                    padding: "10px",
-                    border:
-                      "1px solid #999",
-                    borderRadius: "6px",
-                  }}
-                />
-              </div>
-
-              {/* NOTES */}
-
-              <div>
-                <label
-                  htmlFor="order-notes"
-                  style={{
-                    display: "block",
-                    fontWeight: "bold",
-                    marginBottom:
-                      "6px",
-                  }}
-                >
-                  Order Notes
-                </label>
-
-                <textarea
-                  id="order-notes"
-                  value={notes}
-                  onChange={(event) =>
-                    setNotes(
-                      event.target.value
-                    )
-                  }
-                  placeholder="Add delivery or order notes..."
-                  rows={5}
-                  style={{
-                    width: "100%",
-                    maxWidth: "700px",
-                    padding: "10px",
-                    border:
-                      "1px solid #999",
-                    borderRadius: "6px",
-                    resize: "vertical",
-                  }}
-                />
-              </div>
-
-              {/* SAVE */}
-
-              <div>
-                <button
-                  type="button"
-                  onClick={
-                    saveDeliveryInformation
-                  }
-                  disabled={savingDelivery}
-                  style={{
-                    padding:
-                      "10px 18px",
-                    fontWeight: "bold",
-                    border: "none",
-                    borderRadius: "6px",
-                    cursor:
-                      savingDelivery
-                        ? "not-allowed"
-                        : "pointer",
-                    opacity:
-                      savingDelivery
-                        ? 0.6
-                        : 1,
-                  }}
-                >
-                  {savingDelivery
-                    ? "Saving..."
-                    : "Save Delivery Information"}
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* ================================================== */}
-          {/* DELIVERY DISPLAY */}
-          {/* ================================================== */}
-
-          <h3>Delivery</h3>
-
-          {selectedOrder.deliveryDate && (
-            <p>
-              Delivery Date:{" "}
-              {new Date(
-                selectedOrder.deliveryDate
-              ).toLocaleDateString()}
-            </p>
-          )}
-
-          {selectedOrder.trackingNumber && (
-            <p>
-              Tracking Number:{" "}
-              {
-                selectedOrder.trackingNumber
-              }
-            </p>
-          )}
-
-          {selectedOrder.trackingUrl && (
-            <p>
-              Tracking URL:{" "}
-              {selectedOrder.trackingUrl}
-            </p>
-          )}
-
-          {selectedOrder.notes && (
-            <>
-              <h3>Notes</h3>
-              <p>
-                {selectedOrder.notes}
-              </p>
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={closeOrderDetails}
-          >
-            Close Details
-          </button>
-        </section>
+            </article>
+          ))}
+        </div>
       )}
-
-      {/* ================================================== */}
-      {/* EMPTY STATE */}
-      {/* ================================================== */}
-
-      {!loading &&
-        !error &&
-        orders.length === 0 && (
-          <p>No orders found.</p>
-        )}
-
-      {/* ================================================== */}
-      {/* ORDERS LIST */}
-      {/* ================================================== */}
-
-      {!loading &&
-        orders.length > 0 && (
-          <section>
-            <h2>Orders</h2>
-
-            {orders.map((order) => {
-              const availableStatuses =
-                getAvailableStatuses(
-                  order.status,
-                  order.paymentStatus
-                );
-
-              return (
-                <article
-                  key={order.id}
-                  style={{
-                    border:
-                      "1px solid #ccc",
-                    padding: "20px",
-                    marginBottom:
-                      "16px",
-                  }}
-                >
-                  <h3>
-                    Order #
-                    {order.orderNumber}
-                  </h3>
-
-                  <p>
-                    Status:{" "}
-                    <strong>
-                      {order.status}
-                    </strong>
-                  </p>
-
-                  <p>
-                    Payment:{" "}
-                    {order.paymentStatus}
-                  </p>
-
-                  {order.refundRequired && (
-                    <p style={{ color: "#b00020", fontWeight: 700 }}>
-                      REFUND REQUIRED: {order.refundReason}. Refund in the Razorpay dashboard.
-                    </p>
-                  )}
-
-                  <p>
-                    Total:{" "}
-                    {formatMoney(
-                      order.total,
-                      order.currency ||
-                        "INR"
-                    )}
-                  </p>
-
-                  <p>
-                    Customer:{" "}
-                    {getCustomerName(
-                      order
-                    )}
-                  </p>
-
-                  {order.guestEmail && (
-                    <p>
-                      Email:{" "}
-                      {
-                        order.guestEmail
-                      }
-                    </p>
-                  )}
-
-                  {order.guestPhone && (
-                    <p>
-                      Phone:{" "}
-                      {
-                        order.guestPhone
-                      }
-                    </p>
-                  )}
-
-                  <p>
-                    Date:{" "}
-                    {new Date(
-                      order.createdAt
-                    ).toLocaleString()}
-                  </p>
-
-                  {/* STATUS DROPDOWN */}
-
-                  {availableStatuses.length >
-                    0 && (
-                    <div
-                      style={{
-                        marginTop:
-                          "12px",
-                        marginBottom:
-                          "12px",
-                      }}
-                    >
-                      <label
-                        htmlFor={`status-${order.id}`}
-                        style={{
-                          display:
-                            "block",
-                          fontWeight:
-                            "bold",
-                          marginBottom:
-                            "6px",
-                        }}
-                      >
-                        Update Status
-                      </label>
-
-                      <select
-                        id={`status-${order.id}`}
-                        value=""
-                        disabled={
-                          updatingOrderId ===
-                          order.id
-                        }
-                        onChange={(
-                          event
-                        ) => {
-                          const newStatus =
-                            event.target
-                              .value;
-
-                          if (
-                            !newStatus
-                          ) {
-                            return;
-                          }
-
-                          updateOrderStatus(
-                            order.id,
-                            newStatus
-                          );
-                        }}
-                        style={{
-                          padding:
-                            "8px",
-                          minWidth:
-                            "220px",
-                          border:
-                            "1px solid #999",
-                          borderRadius:
-                            "6px",
-                        }}
-                      >
-                        <option value="">
-                          Select next status...
-                        </option>
-
-                        {availableStatuses.map(
-                          (status) => (
-                            <option
-                              key={
-                                status
-                              }
-                              value={
-                                status
-                              }
-                            >
-                              {status}
-                            </option>
-                          )
-                        )}
-                      </select>
-
-                      {updatingOrderId ===
-                        order.id && (
-                        <span
-                          style={{
-                            marginLeft:
-                              "10px",
-                          }}
-                        >
-                          Updating...
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      viewOrder(order)
-                    }
-                  >
-                    View Details
-                  </button>
-                </article>
-              );
-            })}
-          </section>
-        )}
     </main>
   );
 }

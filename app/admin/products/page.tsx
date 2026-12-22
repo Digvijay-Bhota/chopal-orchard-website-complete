@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Field from "@/components/Field";
 import { stockChange } from "@/lib/stockChange";
 
 type Product = {
@@ -39,26 +40,75 @@ function extraFields(formData: FormData, current?: string) {
   };
 }
 
-function ExtraInputs({ product }: { product?: Product }) {
+const VARIETIES = [
+  ["ROYAL_DELICIOUS", "Royal Delicious"],
+  ["RED_DELICIOUS", "Red Delicious"],
+  ["GOLDEN_DELICIOUS", "Golden Delicious"],
+  ["DARK_BARON", "Dark Baron"],
+  ["FUJI", "Fuji"],
+  ["GRANNY_SMITH", "Granny Smith"],
+];
+
+function ProductFields({ prefix, product }: { prefix: string; product?: Product }) {
+  const text = (name: "name" | "slug" | "tagline", label: string) => (
+    <Field id={`${prefix}-${name}`} name={name} label={label} defaultValue={product?.[name]} required />
+  );
+  const area = (name: "shortDesc" | "description", label: string) => (
+    <div className="sm:col-span-2">
+      <label htmlFor={`${prefix}-${name}`} className="label">
+        {label}
+      </label>
+      <textarea id={`${prefix}-${name}`} name={name} rows={3} className="input" defaultValue={product?.[name]} required />
+    </div>
+  );
+  const number = (name: "pricePerKg" | "stockKg", label: string) => (
+    <Field
+      id={`${prefix}-${name}`}
+      name={name}
+      label={label}
+      type="number"
+      inputMode="decimal"
+      step="0.01"
+      defaultValue={product?.[name]}
+      required
+    />
+  );
+
   return (
-    <>
-      <input
-        name="image"
-        type="url"
-        placeholder="Photo link (https://...)"
-        defaultValue={product?.images?.[0] ?? ""}
-      />
-      {DATE_FIELDS.map(([key, label]) => (
-        <label key={key}>
-          {label}
-          <input name={key} type="date" defaultValue={product?.[key]?.slice(0, 10) ?? ""} />
+    <div className="grid gap-4 sm:grid-cols-2">
+      {text("name", "Product name")}
+      {text("slug", "Slug (used in links)")}
+      <div>
+        <label htmlFor={`${prefix}-variety`} className="label">
+          Variety
         </label>
+        <select id={`${prefix}-variety`} name="variety" className="input" required defaultValue={product?.variety ?? ""}>
+          <option value="" disabled>
+            Select variety
+          </option>
+          {VARIETIES.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {text("tagline", "Tagline")}
+      {area("shortDesc", "Short description")}
+      {area("description", "Full description")}
+      {number("pricePerKg", "Price per kg (₹)")}
+      {number("stockKg", "Stock in kg")}
+      <div className="sm:col-span-2">
+        <Field id={`${prefix}-image`} name="image" type="url" label="Photo link (https://)" defaultValue={product?.images?.[0] ?? ""} />
+      </div>
+      {DATE_FIELDS.map(([key, label]) => (
+        <Field key={key} id={`${prefix}-${key}`} name={key} type="date" label={label} defaultValue={product?.[key]?.slice(0, 10) ?? ""} />
       ))}
-      <label>
-        <input name="isPreOrder" type="checkbox" defaultChecked={product?.isPreOrder} />
+      <label className="flex min-h-12 items-center gap-2 text-sm font-semibold">
+        <input name="isPreOrder" type="checkbox" className="h-5 w-5 accent-ruby-700" defaultChecked={product?.isPreOrder} />
         Pre-order
       </label>
-    </>
+    </div>
   );
 }
 
@@ -201,6 +251,8 @@ export default function AdminProductsPage() {
     setMessage("");
     setError("");
     setEditingProduct(product);
+    // The form sits above the list; bring it into view on small screens.
+    setTimeout(() => document.getElementById("edit-product")?.scrollIntoView(), 50);
   }
 
     async function handleDelete(product: Product) {
@@ -253,285 +305,96 @@ export default function AdminProductsPage() {
   }
 
   return (
-    <main>
-      <h1>Product Management</h1>
+    <main className="wrap max-w-3xl py-8">
+      <h1 className="page-title">Products</h1>
 
-      {message && <p>{message}</p>}
-
-      {error && <p>{error}</p>}
-
-      <section>
-        <h2>Create Product</h2>
-
-        <form onSubmit={handleCreate}>
-          <input
-            name="name"
-            placeholder="Product name"
-            required
-          />
-
-          <input
-            name="slug"
-            placeholder="Slug"
-            required
-          />
-
-          <select name="variety" required defaultValue="">
-            <option value="" disabled>
-              Select variety
-            </option>
-
-            <option value="ROYAL_DELICIOUS">
-              Royal Delicious
-            </option>
-
-            <option value="RED_DELICIOUS">
-              Red Delicious
-            </option>
-
-            <option value="GOLDEN_DELICIOUS">
-              Golden Delicious
-            </option>
-
-            <option value="DARK_BARON">
-              Dark Baron
-            </option>
-
-            <option value="FUJI">
-              Fuji
-            </option>
-
-            <option value="GRANNY_SMITH">
-              Granny Smith
-            </option>
-          </select>
-
-          <input
-            name="tagline"
-            placeholder="Tagline"
-            required
-          />
-
-          <textarea
-            name="shortDesc"
-            placeholder="Short description"
-            required
-          />
-
-          <textarea
-            name="description"
-            placeholder="Full description"
-            required
-          />
-
-          <input
-            name="pricePerKg"
-            type="number"
-            step="0.01"
-            placeholder="Price per kg"
-            required
-          />
-
-          <input
-            name="stockKg"
-            type="number"
-            step="0.01"
-            placeholder="Stock in kg"
-            required
-          />
-
-          <ExtraInputs />
-
-          <button type="submit">
-            Create Product
-          </button>
-        </form>
-      </section>
-
-      <section>
-        <h2>Products</h2>
-
-        {loading && <p>Loading products...</p>}
-
-        {!loading && products.length === 0 && (
-          <p>No products found.</p>
+      <div className="sticky top-2 z-10 mt-3" aria-live="polite">
+        {message && <p className="notice-success">{message}</p>}
+        {error && (
+          <p role="alert" className="notice-error">
+            {error}
+          </p>
         )}
-
-        {!loading && products.length > 0 && (
-          <div>
-            {products.map((product) => (
-              <article key={product.id}>
-                <h3>{product.name}</h3>
-
-                <p>
-                  Product ID: {product.id}
-                </p>
-
-                <p>
-                  Variety: {product.variety}
-                </p>
-
-                <p>
-                  Price: ₹{product.pricePerKg}/kg
-                </p>
-
-                <p>
-                  Stock: {product.stockKg} kg
-                </p>
-
-                <p>
-                  Status:{" "}
-                  {product.isAvailable
-                    ? "Available"
-                    : "Unavailable"}
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => startEditing(product)}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(product)}
-                >
-                  Delete
-                </button>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      </div>
 
       {editingProduct && (
-        <section id="edit-product">
-          <h2>Edit Product</h2>
-
-          <p>
-            Editing: <strong>{editingProduct.name}</strong>
-            {" — ID: "}
-            {editingProduct.id}
-          </p>
-
-          <form key={editingProduct.id} onSubmit={handleUpdate}>
-            <input
-              name="name"
-              defaultValue={editingProduct.name}
-              placeholder="Product name"
-              required
-            />
-
-            <input
-              name="slug"
-              defaultValue={editingProduct.slug}
-              placeholder="Slug"
-              required
-            />
-
-            <select
-              name="variety"
-              defaultValue={editingProduct.variety}
-              required
-            >
-              <option value="ROYAL_DELICIOUS">
-                Royal Delicious
-              </option>
-
-              <option value="RED_DELICIOUS">
-                Red Delicious
-              </option>
-
-              <option value="GOLDEN_DELICIOUS">
-                Golden Delicious
-              </option>
-
-              <option value="DARK_BARON">
-                Dark Baron
-              </option>
-
-              <option value="FUJI">
-                Fuji
-              </option>
-
-              <option value="GRANNY_SMITH">
-                Granny Smith
-              </option>
-            </select>
-
-            <input
-              name="tagline"
-              defaultValue={editingProduct.tagline}
-              placeholder="Tagline"
-              required
-            />
-
-            <textarea
-              name="shortDesc"
-              defaultValue={editingProduct.shortDesc}
-              placeholder="Short description"
-              required
-            />
-
-            <textarea
-              name="description"
-              defaultValue={editingProduct.description}
-              placeholder="Full description"
-              required
-            />
-
-            <input
-              name="pricePerKg"
-              type="number"
-              step="0.01"
-              defaultValue={editingProduct.pricePerKg}
-              placeholder="Price per kg"
-              aria-label="Price per kg"
-              required
-            />
-
-            <input
-              name="stockKg"
-              type="number"
-              step="0.01"
-              defaultValue={editingProduct.stockKg}
-              placeholder="Stock in kg"
-              aria-label="Stock in kg"
-              required
-            />
-
-            <select
-              name="isAvailable"
-              defaultValue={
-                editingProduct.isAvailable
-                  ? "true"
-                  : "false"
-              }
-            >
-              <option value="true">
-                Available
-              </option>
-
-              <option value="false">
-                Unavailable
-              </option>
-            </select>
-
-            <ExtraInputs key={editingProduct.id} product={editingProduct} />
-
-            <button type="submit">
-              Save Changes
-            </button>
-
-            <button
-              type="button"
-              onClick={cancelEditing}
-            >
-              Cancel
-            </button>
+        <section id="edit-product" className="card mt-4">
+          <h2 className="mb-4 text-xl">Edit {editingProduct.name}</h2>
+          <form key={editingProduct.id} onSubmit={handleUpdate} className="space-y-4">
+            <ProductFields prefix="edit" product={editingProduct} />
+            <div>
+              <label htmlFor="edit-isAvailable" className="label">
+                Availability
+              </label>
+              <select
+                id="edit-isAvailable"
+                name="isAvailable"
+                className="input"
+                defaultValue={editingProduct.isAvailable ? "true" : "false"}
+              >
+                <option value="true">Available</option>
+                <option value="false">Unavailable</option>
+              </select>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <button type="submit" className="btn-primary">
+                Save Changes
+              </button>
+              <button type="button" className="btn-outline" onClick={cancelEditing}>
+                Cancel
+              </button>
+            </div>
           </form>
         </section>
       )}
+
+      <details className="card mt-4">
+        <summary className="cursor-pointer font-semibold">Add a product</summary>
+        <form onSubmit={handleCreate} className="mt-4 space-y-4">
+          <ProductFields prefix="new" />
+          <button type="submit" className="btn-primary w-full sm:w-auto">
+            Create product
+          </button>
+        </form>
+      </details>
+
+      <section className="mt-6 space-y-3" aria-label="All products">
+        {loading && products.length === 0 && (
+          <div role="status">
+            <span className="sr-only">Loading products…</span>
+            <div className="skeleton h-28" />
+          </div>
+        )}
+        {!loading && products.length === 0 && !error && (
+          <p className="notice">No products yet. Add one above.</p>
+        )}
+        {!loading && products.length === 0 && error && (
+          <button type="button" className="btn-outline" onClick={loadProducts}>
+            Try again
+          </button>
+        )}
+        {products.map((product) => (
+          <article key={product.id} className="card">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-lg">{product.name}</h2>
+              <span className={`badge ${product.isAvailable ? "bg-pine-100 text-pine-900" : ""}`}>
+                {product.isAvailable ? "Available" : "Unavailable"}
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-mist-700">
+              ₹{product.pricePerKg} per kg · {product.stockKg} kg in stock
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:flex">
+              <button type="button" className="btn-outline" onClick={() => startEditing(product)}>
+                Edit
+              </button>
+              <button type="button" className="btn-danger" onClick={() => handleDelete(product)}>
+                Delete
+              </button>
+            </div>
+          </article>
+        ))}
+      </section>
     </main>
   );
 }

@@ -72,3 +72,50 @@ test("switching products reloads the edit form", async ({ page, context }) => {
   await editButton(page, "Second Apple").click();
   await expect(page.locator("#edit-product").getByLabel(/stock in kg/i)).toHaveValue("40");
 });
+
+test("orders can be opened and closed", async ({ page, context }) => {
+  await signInAsAdmin(context);
+  await page.route("**/api/orders", (route) => route.fulfill({ json: [order] }));
+  await page.goto("/admin/orders");
+
+  await page.getByRole("button", { name: "View details" }).click();
+  await expect(page.getByRole("heading", { name: "Order details" })).toBeVisible();
+  await expect(page.getByText(/REFUND REQUIRED/)).toBeVisible();
+  await page.getByRole("button", { name: "Back to orders" }).click();
+  await expect(page.getByRole("button", { name: "View details" })).toBeVisible();
+});
+
+const order = {
+  id: "o1",
+  orderNumber: "CHP-ORD-1-TEST",
+  status: "CANCELLED",
+  paymentStatus: "COMPLETED",
+  refundRequired: true,
+  refundReason: "Paid but stock was not available",
+  total: "500",
+  subtotal: "500",
+  shippingCost: "0",
+  tax: "0",
+  currency: "INR",
+  guestName: "Test Buyer",
+  guestEmail: "buyer@example.com",
+  guestPhone: "9000000000",
+  shippingName: "Test Buyer",
+  shippingAddress: "1 Test Road",
+  shippingCity: "Testville",
+  shippingState: "Test State",
+  shippingPincode: "110001",
+  shippingPhone: "9000000000",
+  createdAt: "2026-01-01T10:00:00.000Z",
+  updatedAt: "2026-01-01T10:00:00.000Z",
+  items: [
+    {
+      id: "i1",
+      batchCode: null,
+      quantityKg: "5",
+      unitPrice: "100",
+      totalPrice: "500",
+      product: { id: "p1", name: "Test Apple", variety: "ROYAL_DELICIOUS" },
+    },
+  ],
+};
