@@ -7,6 +7,22 @@ const NOW = new Date("2026-12-22T10:00:00Z");
 
 const paid = (at: string, total: number | string) => ({ total, createdAt: new Date(at) });
 
+const group = (status: string, paymentStatus: string, refundRequired: boolean, count: number) => ({
+  status,
+  paymentStatus,
+  refundRequired,
+  _count: { _all: count },
+});
+
+const groups = [
+  group("PACKED", "COMPLETED", false, 3),
+  group("PENDING", "COMPLETED", false, 2),
+  group("PENDING", "PENDING", false, 10),
+  group("CANCELLED", "COMPLETED", true, 4),
+  group("PACKED", "COMPLETED", true, 1),
+  group("DELIVERED", "COMPLETED", false, 20),
+];
+
 /** Stand-in that returns the given rows and records every query. */
 function fakeDb(revenueRows: object[] = []) {
   const calls: { name: string; args: any }[] = [];
@@ -18,8 +34,7 @@ function fakeDb(revenueRows: object[] = []) {
     order: {
       // Only the revenue query selects no order number.
       findMany: answer("order.findMany", (args) => (args.select.orderNumber ? [] : revenueRows)),
-      groupBy: answer("order.groupBy", () => [{ status: "PACKED", _count: { _all: 3 } }]),
-      count: answer("order.count", () => 0),
+      groupBy: answer("order.groupBy", () => groups),
     },
     product: { findMany: answer("product.findMany", () => [{ id: "p1", name: "Test", stockKg: "12.50" }]) },
     b2BInquiry: { count: answer("b2BInquiry.count", () => 2) },
@@ -80,7 +95,7 @@ test("the queries leave out unpaid, cancelled and refunded orders", async () => 
     status: { notIn: ["CANCELLED", "REFUNDED"] },
     createdAt: { gte: new Date("2026-11-22T18:30:00Z"), lt: new Date("2026-12-22T18:30:00Z") },
   });
-  const [toShip, refunds] = calls.filter((call) => call.name === "order.count");
+  const [toShip, refunds] = calls.filter((call) => call.name === "order.findMany" && call.args.orderBy?.createdAt === "asc");
   assert.deepEqual(toShip.args.where, {
     paymentStatus: "COMPLETED",
     status: { in: ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"] },
@@ -93,9 +108,22 @@ test("the queries leave out unpaid, cancelled and refunded orders", async () => 
 test("every status gets a count and stock is a number", async () => {
   const data = await loadDashboard(fakeDb().db, NOW);
   assert.equal(data.statuses.length, 9);
-  assert.equal(data.statuses.find((item) => item.status === "PACKED")!.count, 3);
+  assert.equal(data.statuses.find((item) => item.status === "PACKED")!.count, 4);
+  assert.equal(data.statuses.find((item) => item.status === "PENDING")!.count, 12);
   assert.equal(data.statuses.find((item) => item.status === "SHIPPED")!.count, 0);
   assert.equal(data.lowStock[0].stockKg, 12.5);
+});
+
+test("orders to ship and to refund are counted from the same single query", async () => {
+  const { db, calls } = fakeDb();
+  const data = await loadDashboard(db, NOW);
+  assert.equal(data.toShip.count, 6);
+  assert.equal(data.refunds.count, 5);
+  assert.deepEqual(calls.filter((call) => call.name === "order.groupBy").map((call) => call.args.by), [
+    ["status", "paymentStatus", "refundRequired"],
+  ]);
+  // Each query can cost a trip to the database, so adding one should be a decision.
+  assert.equal(calls.length, 8);
 });
 
 test("new enquiries and booked tours from today in India are counted", async () => {

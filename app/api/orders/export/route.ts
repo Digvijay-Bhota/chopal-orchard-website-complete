@@ -2,18 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { ordersCsv } from "@/lib/csv";
 import { indiaDate } from "@/lib/dashboard";
-import { loadOrderExport, parseOrderSearch, SearchError } from "@/lib/orderSearch";
+import { loadOrderExport, readOrderSearch, SearchError } from "@/lib/orderSearch";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-/** The filtered orders as a CSV download. */
-export async function GET(request: NextRequest) {
+/** The filtered orders as a CSV download. A POST, so the search text stays out of the URL. */
+export async function POST(request: NextRequest) {
   try {
     const authError = await requireAdmin(request);
     if (authError) return authError;
 
-    const search = parseOrderSearch(request.nextUrl.searchParams);
+    const search = await readOrderSearch(request);
     const csv = ordersCsv(await loadOrderExport(prisma, search));
     return new NextResponse(csv, {
       headers: {

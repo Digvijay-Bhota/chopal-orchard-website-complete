@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductBuy from "@/components/shop/ProductBuy";
 import { HarvestDates, PricePerKg, StatusBadge } from "@/components/shop/ProductParts";
-import { ALL_VARIETIES } from "@/lib/enquiry";
+import { varietyName } from "@/lib/enquiry";
 import { jsonLd } from "@/lib/jsonLd";
 import { prisma } from "@/lib/prisma";
 import { productJsonLd, productMetadata } from "@/lib/productSeo";
@@ -36,7 +36,7 @@ export default async function ApplePage({ params }: Props) {
       <ProductBuy product={product}>
         <StatusBadge product={product} />
         <h1 className="page-title mt-3">{product.name}</h1>
-        <p className="mt-1 text-sm text-mist-600">{ALL_VARIETIES[product.variety] ?? product.variety}</p>
+        <p className="mt-1 text-sm text-mist-600">{varietyName(product.variety)}</p>
         <p className="mt-3 font-semibold text-mist-800">{product.tagline}</p>
         <p className="mt-2 whitespace-pre-line leading-relaxed text-mist-700">{product.description}</p>
         <HarvestDates product={product} />

@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import { loadOrderPage, parseOrderSearch, SearchError } from "@/lib/orderSearch";
+import { loadOrderPage, readOrderSearch, SearchError } from "@/lib/orderSearch";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-/** One page of orders for the admin, with search and filters. */
-export async function GET(request: NextRequest) {
+/** One page of orders for the admin. A POST, so the search text stays out of the URL. */
+export async function POST(request: NextRequest) {
   try {
     const authError = await requireAdmin(request);
     if (authError) return authError;
 
-    const search = parseOrderSearch(request.nextUrl.searchParams);
+    const search = await readOrderSearch(request);
     return NextResponse.json(await loadOrderPage(prisma, search), {
       headers: { "Cache-Control": "no-store" },
     });

@@ -207,8 +207,7 @@ test("the photo link is previewed, only over https", async ({ page, context }) =
 
 test("orders can be opened and closed", async ({ page, context }) => {
   await signInAs(context);
-  // A regex, because the glob "**/api/orders" would not match a URL with filters in it.
-  await page.route(/\/api\/orders(\?.*)?$/, (route) =>
+  await page.route("**/api/orders", (route) =>
     route.fulfill({ json: { orders: [order], total: 1, page: 1, pageSize: 20 } })
   );
   await page.goto("/admin/orders");

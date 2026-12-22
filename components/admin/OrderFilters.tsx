@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Field from "@/components/Field";
 import { statusLabel, STATUS_LABELS } from "@/lib/orderStatus";
 
-const NAMES = ["q", "status", "from", "to"] as const;
+const NAMES = ["status", "from", "to"] as const;
 type Filters = Record<(typeof NAMES)[number], string>;
 
 function read(query: string) {
@@ -22,10 +22,19 @@ function filterQuery(filters: Filters) {
 /** A date input reports years like 0002 while the year is still being typed. */
 const complete = (date: string) => date === "" || date.startsWith("20");
 
-/** Search, filters and CSV export. `query` is what the URL holds now. */
-export default function OrderFilters({ query, onApply }: { query: string; onApply: (query: string) => void }) {
+type Props = {
+  /** What the URL holds now. */
+  query: string;
+  /** The search text in use. It may be a phone number, so it is never put in a URL. */
+  search: string;
+  onApply: (query: string, search: string) => void;
+};
+
+/** Search, filters and CSV export. */
+export default function OrderFilters({ query, search, onApply }: Props) {
   const applied = filterQuery(read(query));
   const [draft, setDraft] = useState(() => read(query));
+  const [text, setText] = useState(search);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
 
@@ -37,8 +46,9 @@ export default function OrderFilters({ query, onApply }: { query: string; onAppl
     if (pending.current !== null && pending.current !== applied) return;
     pending.current = null;
     setDraft(read(applied));
-    setExportError("");
   }, [applied]);
+
+  useEffect(() => setExportError(""), [applied, search]);
 
   // Back and Forward always win.
   useEffect(() => {
@@ -47,16 +57,17 @@ export default function OrderFilters({ query, onApply }: { query: string; onAppl
     return () => window.removeEventListener("popstate", onMove);
   }, []);
 
-  function send(nextQuery: string) {
-    if (nextQuery === (pending.current ?? applied)) return;
-    pending.current = nextQuery;
-    onApply(nextQuery);
+  function send(nextQuery: string, nextSearch: string) {
+    const moved = nextQuery !== (pending.current ?? applied);
+    if (!moved && nextSearch === search) return;
+    if (moved) pending.current = nextQuery;
+    onApply(nextQuery, nextSearch);
   }
 
   function apply(changes: Partial<Filters> = {}) {
     const next = { ...draft, ...changes };
     setDraft(next);
-    send(filterQuery(next));
+    send(filterQuery(next), text.trim());
   }
 
   const dateField = (name: "from" | "to", label: string) => (
@@ -78,7 +89,12 @@ export default function OrderFilters({ query, onApply }: { query: string; onAppl
     setExporting(true);
     setExportError("");
     try {
-      const response = await fetch(`/api/orders/export?${applied}`, { cache: "no-store" });
+      const response = await fetch("/api/orders/export", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...read(applied), q: search }),
+      });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error || "Failed to export orders.");
@@ -112,8 +128,8 @@ export default function OrderFilters({ query, onApply }: { query: string; onAppl
         label="Search"
         placeholder="Order number, name or phone"
         maxLength={100}
-        value={draft.q}
-        onChange={(event) => setDraft({ ...draft, q: event.target.value })}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
       />
       <div>
         <label htmlFor="order-status" className="label">
@@ -150,9 +166,10 @@ export default function OrderFilters({ query, onApply }: { query: string; onAppl
           className="btn-outline"
           onClick={() => {
             setDraft(read(""));
+            setText("");
             // With no filters set, Clear still goes back to page 1.
-            if (applied || pending.current) send("");
-            else onApply("");
+            if (applied || pending.current) send("", "");
+            else onApply("", "");
           }}
         >
           Clear

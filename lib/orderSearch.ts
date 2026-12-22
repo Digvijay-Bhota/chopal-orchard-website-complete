@@ -34,7 +34,7 @@ export function parsePage(params: URLSearchParams) {
   return Number(page);
 }
 
-/** Reads and checks the URL parameters of the order list. */
+/** Checks the search and filters of the order list. */
 export function parseOrderSearch(params: URLSearchParams) {
   const get = (name: string) => (params.get(name) ?? "").trim();
   const q = get("q").slice(0, 100).trim();
@@ -50,6 +50,15 @@ export function parseOrderSearch(params: URLSearchParams) {
 }
 
 export type OrderSearch = ReturnType<typeof parseOrderSearch>;
+
+/** Reads the search from a JSON body. It may hold a phone number, and URLs end up in logs and history. */
+export async function readOrderSearch(request: Request) {
+  const body: unknown = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body) || Object.values(body).some((value) => typeof value !== "string")) {
+    throw new SearchError("The search could not be read.");
+  }
+  return parseOrderSearch(new URLSearchParams(body as Record<string, string>));
+}
 
 /** Phones are stored as typed, so compare digits with digits. */
 async function idsByPhone(db: Pick<PrismaClient, "$queryRaw">, q: string) {

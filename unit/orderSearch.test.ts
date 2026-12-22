@@ -7,6 +7,7 @@ import {
   orderWhere,
   parseOrderSearch,
   PHONE_MATCH_LIMIT,
+  readOrderSearch,
   SearchError,
 } from "../lib/orderSearch";
 
@@ -114,6 +115,19 @@ test("bad input is refused", () => {
     "page=99999999",
   ]) {
     assert.throws(() => parse(query), SearchError, query);
+  }
+});
+
+test("the search is read from a JSON body, never from the URL", async () => {
+  const post = (body: string) =>
+    readOrderSearch(new Request("http://localhost/api/orders?q=ignored&page=9", { method: "POST", body }));
+
+  const search = await post(JSON.stringify({ q: " +91 90000 00000 ", status: "refund", from: "2026-12-01", page: "2" }));
+  assert.deepEqual(search, parse(`q=${encodeURIComponent("+91 90000 00000")}&status=refund&from=2026-12-01&page=2`));
+  assert.deepEqual(await post("{}"), parse(""));
+
+  for (const body of ["", "not json", "null", "[]", '"text"', '{"q":9000000000}', '{"q":["a"]}', '{"page":"0"}']) {
+    await assert.rejects(post(body), SearchError, body);
   }
 });
 

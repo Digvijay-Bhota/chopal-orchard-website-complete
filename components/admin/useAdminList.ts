@@ -5,12 +5,15 @@ import { useEffect, useState } from "react";
 
 export type ListPage = { total: number; page: number; pageSize: number };
 
-/** A list whose filters and page number live in the URL of `path`. */
-export default function useAdminList<T extends ListPage>(path: string, api: string, failure: string) {
+/**
+ * A list whose filters and page number live in the URL of `path`.
+ * `search` is private text: with it, everything is sent as a JSON body and it never enters a URL.
+ */
+export default function useAdminList<T extends ListPage>(path: string, api: string, failure: string, search?: string) {
   const router = useRouter();
   const query = useSearchParams().toString();
-  // What was loaded, and for which URL.
-  const [loaded, setLoaded] = useState<{ query: string; result?: T; error?: string } | null>(null);
+  // What was loaded, and for which URL and search.
+  const [loaded, setLoaded] = useState<{ query: string; search?: string; result?: T; error?: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -19,20 +22,29 @@ export default function useAdminList<T extends ListPage>(path: string, api: stri
     setLoaded(null);
     (async () => {
       try {
-        const response = await fetch(query ? `${api}?${query}` : api, { cache: "no-store", signal: controller.signal });
+        const options = { cache: "no-store", signal: controller.signal } as const;
+        const response =
+          search === undefined
+            ? await fetch(query ? `${api}?${query}` : api, options)
+            : await fetch(api, {
+                ...options,
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...Object.fromEntries(new URLSearchParams(query)), q: search }),
+              });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || failure);
-        setLoaded({ query, result: data });
+        setLoaded({ query, search, result: data });
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error(error);
-        setLoaded({ query, error: error instanceof Error ? error.message : failure });
+        setLoaded({ query, search, error: error instanceof Error ? error.message : failure });
       }
     })();
     return () => controller.abort();
-  }, [api, failure, query, attempt]);
+  }, [api, failure, query, search, attempt]);
 
-  const current = loaded?.query === query ? loaded : null;
+  const current = loaded?.query === query && loaded.search === search ? loaded : null;
 
   function goTo(nextQuery: string, scroll = false) {
     router.push(nextQuery ? `${path}?${nextQuery}` : path, { scroll });
