@@ -1,5 +1,6 @@
 import { AppleVariety } from "@prisma/client";
 import { z } from "zod";
+import { SLUG } from "./slug";
 
 const optionalDate = z
   .union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}/)])
@@ -7,7 +8,7 @@ const optionalDate = z
   .transform((v) => (v === undefined ? undefined : v ? new Date(v) : null));
 
 export const productInput = z.object({
-  slug: z.string().trim().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug: lowercase letters, numbers and dashes"),
+  slug: z.string().trim().regex(SLUG, "Slug: lowercase letters, numbers and dashes"),
   name: z.string().trim().min(1, "Name is required").max(100),
   variety: z.nativeEnum(AppleVariety),
   tagline: z.string().trim().min(1, "Tagline is required").max(200),

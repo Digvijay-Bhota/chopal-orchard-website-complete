@@ -15,7 +15,8 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 5"], viewport: { width: 360, height: 740 } } },
   ],
   webServer: {
-    command: "npm run start -- -p 3123",
+    // The preload swaps the database for made-up products held in memory.
+    command: "node -r ./tests/fake-prisma.cjs node_modules/next/dist/bin/next start -p 3123",
     url: "http://localhost:3123",
     reuseExistingServer: false,
     env: { NEXTAUTH_SECRET: E2E_SECRET, NEXTAUTH_URL: "http://localhost:3123" },

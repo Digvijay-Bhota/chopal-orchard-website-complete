@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { metadata, viewport, generateStructuredData } from "./metadata";
 import "./globals.css";
+import { jsonLd } from "@/lib/jsonLd";
 import Script from "next/script";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <script
             key={index}
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+            dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
           />
         ))}
         <a

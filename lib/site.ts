@@ -6,6 +6,9 @@ export function whatsappLink(message: string) {
 }
 
 export const SITE_URL = "https://chopalorchard.com";
+export const SITE_NAME = "Chopal Apple Orchard";
+
+export const productPath = (slug: string) => `/apples/${slug}`;
 
 export const NAV_LINKS = [
   { href: "/#our-apples", label: "Apples" },

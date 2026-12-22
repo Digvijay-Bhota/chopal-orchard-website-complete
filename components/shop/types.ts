@@ -28,7 +28,8 @@ export interface Selection {
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
 export const day = (value: string) =>
-  new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  // Stored as UTC midnight, so read as UTC: the server and browser then agree.
+  new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export function orderStatus(product: Product) {
   const season = seasonState(product);
