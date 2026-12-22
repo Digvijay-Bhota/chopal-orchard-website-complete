@@ -103,7 +103,7 @@ test("choose a box on the product page and pay", async ({ page }) => {
   await expect(page.locator("#checkout")).toHaveCount(0);
   await page.getByRole("button", { name: /10 kg box/ }).click();
   await fillDetails(page);
-  await page.getByRole("button", { name: "Pay ₹1,200" }).click();
+  await page.getByRole("button", { name: "Pay ₹1,600" }).click();
 
   await expect(page).toHaveURL(/\/checkout\/success\?orderId=db_test/);
   expect(sent[0]).toMatchObject({ productSlug: "sample-in-season", quantityKg: 10 });

@@ -13,6 +13,9 @@ export default function Orchard() {
           <p className="lead">
             Our orchard is in Chopal, in the Shimla district of Himachal Pradesh.
           </p>
+          <p className="mt-3 leading-relaxed text-mist-700">
+            It is a family orchard, grown by an experienced apple farmer, with hail nets to protect the fruit.
+          </p>
           <figure className="my-4">
             <Photo
               src={ORCHARD_PHOTOS.tree.src}

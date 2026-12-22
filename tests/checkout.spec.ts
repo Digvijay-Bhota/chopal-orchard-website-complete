@@ -39,11 +39,23 @@ test("choose a box, enter the address, pay", async ({ page }) => {
   await expect(page.locator("#checkout")).toHaveCount(0);
   await page.getByRole("button", { name: /10 kg box/ }).click();
   await fillDetails(page);
-  await page.getByRole("button", { name: "Pay ₹1,000" }).click();
+  await page.getByRole("button", { name: "Pay ₹1,400" }).click();
 
   await expect(page).toHaveURL(/\/checkout\/success\?orderId=db_test/);
   expect(sent[0]).toMatchObject({ productSlug: "test-apple", quantityKg: 10 });
   expect(sent[0].shippingPincode).toBe("110001");
+});
+
+test("a pincode outside the delivery area cannot pay", async ({ page }) => {
+  const sent = await stub(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /5 kg box/ }).click();
+  await fillDetails(page);
+  await page.locator("#checkout").getByLabel("Pincode (6 digits)").fill("560001");
+
+  await expect(page.locator("#checkout").getByRole("alert")).toContainText("do not deliver to 560001");
+  await expect(page.getByRole("button", { name: "Pay now" })).toBeDisabled();
+  expect(sent).toHaveLength(0);
 });
 
 test("a failed verification shows a message on the page", async ({ page }) => {
@@ -60,7 +72,7 @@ test("a failed verification shows a message on the page", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /5 kg box/ }).click();
   await fillDetails(page);
-  await page.getByRole("button", { name: "Pay ₹500" }).click();
+  await page.getByRole("button", { name: "Pay ₹700" }).click();
 
   await expect(page.locator("#checkout").getByRole("alert")).toContainText("could not verify");
   expect(dialogs).toBe(0);
@@ -94,7 +106,7 @@ test("a success after a failed try clears the failure message", async ({ page })
   await page.goto("/");
   await page.getByRole("button", { name: /5 kg box/ }).click();
   await fillDetails(page);
-  await page.getByRole("button", { name: "Pay ₹500" }).click();
+  await page.getByRole("button", { name: "Pay ₹700" }).click();
 
   await expect(page.getByRole("button", { name: "Confirming payment" })).toBeDisabled();
   await expect(page.getByText("Card declined")).toHaveCount(0);
@@ -113,7 +125,7 @@ test("pay stays disabled while the payment is being confirmed", async ({ page })
   await page.goto("/");
   await page.getByRole("button", { name: /5 kg box/ }).click();
   await fillDetails(page);
-  await page.getByRole("button", { name: "Pay ₹500" }).click();
+  await page.getByRole("button", { name: "Pay ₹700" }).click();
 
   await expect(page.getByRole("button", { name: "Confirming payment" })).toBeDisabled();
   release();

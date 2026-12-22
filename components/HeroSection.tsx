@@ -14,7 +14,7 @@ export default function HeroSection() {
           Apples from our orchard in Chopal
         </h1>
         <p className="mt-4 max-w-md text-lg leading-relaxed text-pine-100">
-          Choose a 5 kg or 10 kg box, pay online and get it delivered to your address.
+          Choose a 5 kg or 10 kg box, pay online and get it straight from our orchard to your home.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <a href="#our-apples" className="btn-primary">
