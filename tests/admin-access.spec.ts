@@ -26,6 +26,9 @@ const ADMIN_API: [method: string, path: string][] = [
   ["POST", "/api/admin/batches"],
   ["PUT", "/api/admin/batches/x"],
   ["POST", "/api/notifications"],
+  ["GET", "/api/admin/reviews"],
+  ["PATCH", "/api/admin/reviews/x"],
+  ["DELETE", "/api/admin/reviews/x"],
 ];
 
 const appDir = join(__dirname, "..", "app");

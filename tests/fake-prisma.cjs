@@ -103,6 +103,39 @@ function addOrder(razorpayOrderId) {
   });
 }
 
+// Review tests each make up a key. Their apple (slug review-<key>) and its paid order
+// (REVIEW-<KEY>) exist from the first time either is asked for.
+function addReviewOrder(key) {
+  const id = `review-${key}`;
+  if (orders.has(id)) return;
+  orderedProducts.set(id, product(id, "Sample Apple Reviewed"));
+  orders.set(id, {
+    id,
+    orderNumber: id.toUpperCase(),
+    status: "DELIVERED",
+    paymentStatus: "COMPLETED",
+    shippingPhone: "9000000000",
+    guestPhone: null,
+    items: [{ productId: id, quantityKg: 5, product: { slug: id } }],
+  });
+}
+
+/** An apple whose reviews cannot be read. */
+const REVIEWS_DOWN = "sample-reviews-down";
+orderedProducts.set(REVIEWS_DOWN, product(REVIEWS_DOWN, "Sample Apple Reviews Down"));
+
+const reviews = [];
+const pick = (object, select) => Object.fromEntries(Object.keys(select).map((key) => [key, object[key]]));
+
+/** The reviews that match, newest first. */
+function reviewsWhere(where = {}, args = where) {
+  if (!only(where, ["productId", "isFeatured"])) throw unsupported(args);
+  if (where.productId === REVIEWS_DOWN) throw new Error("Sample review failure");
+  return reviews
+    .filter((review) => Object.entries(where).every(([key, value]) => review[key] === value))
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
 client.PrismaClient = class FakePrismaClient {
   async $transaction(work) {
     return work(this);
@@ -119,8 +152,12 @@ client.PrismaClient = class FakePrismaClient {
   };
   order = {
     async findUnique(args) {
-      if (!only(args, ["where", "include", "select"]) || !only(args.where, ["id"])) throw unsupported(args);
-      return orders.get(args.where.id) ?? null;
+      const { where } = args;
+      if (!only(args, ["where", "include", "select"]) || !only(where, ["id", "orderNumber"])) throw unsupported(args);
+      if (where.orderNumber === undefined) return orders.get(where.id) ?? null;
+      const key = /^REVIEW-([A-Z0-9-]+)$/.exec(where.orderNumber)?.[1];
+      if (key) addReviewOrder(key.toLowerCase());
+      return [...orders.values()].find((order) => order.orderNumber === where.orderNumber) ?? null;
     },
     async findFirst(args) {
       const { where } = args;
@@ -147,6 +184,56 @@ client.PrismaClient = class FakePrismaClient {
     },
   };
 
+  review = {
+    async create(args) {
+      const { data, select } = args;
+      const fields = ["id", "productId", "rating", "title", "body", "isVerified", "isFeatured"];
+      if (!only(args, ["data", "select"]) || !only(data, fields) || !data.id) throw unsupported(args);
+      if (reviews.some((review) => review.id === data.id)) {
+        throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+      }
+      const review = { ...data, createdAt: new Date() };
+      reviews.push(review);
+      return pick(review, select);
+    },
+    async aggregate(args) {
+      const { where, _avg, _count } = args;
+      if (!only(args, ["where", "_avg", "_count"]) || !only(_avg, ["rating"]) || _count !== true) {
+        throw unsupported(args);
+      }
+      const found = reviewsWhere(where, args);
+      const sum = found.reduce((total, review) => total + review.rating, 0);
+      return { _count: found.length, _avg: { rating: found.length ? sum / found.length : null } };
+    },
+    async count(args) {
+      if (!only(args, ["where"])) throw unsupported(args);
+      return reviewsWhere(args.where, args).length;
+    },
+    async findMany(args) {
+      const { where, select, skip = 0, take } = args;
+      if (!only(args, ["where", "orderBy", "skip", "take", "select"]) || !select) throw unsupported(args);
+      return reviewsWhere(where, args)
+        .slice(skip, skip + take)
+        .map((review) => {
+          const apple = orderedProducts.get(review.productId);
+          return pick({ ...review, product: apple && pick(apple, { name: true, slug: true }) }, select);
+        });
+    },
+    async updateMany(args) {
+      const { where, data } = args;
+      if (!only(args, ["where", "data"]) || !only(where, ["id"]) || !only(data, ["isFeatured"])) throw unsupported(args);
+      const review = reviews.find((item) => item.id === where.id);
+      if (review) Object.assign(review, data);
+      return { count: review ? 1 : 0 };
+    },
+    async deleteMany(args) {
+      if (!only(args, ["where"]) || !only(args.where, ["id"])) throw unsupported(args);
+      const index = reviews.findIndex((item) => item.id === args.where.id);
+      if (index >= 0) reviews.splice(index, 1);
+      return { count: index >= 0 ? 1 : 0 };
+    },
+  };
+
   batchTraceability = {
     async findUnique(args) {
       if (!only(args, ["where", "include"]) || !only(args.where, ["batchCode"])) throw unsupported(args);
@@ -161,6 +248,8 @@ client.PrismaClient = class FakePrismaClient {
       }
       if (where.slug === DOWN_SLUG) throw new Error("Sample database failure");
       const slug = where.slug ?? where.id;
+      const key = /^review-([a-z0-9-]+)$/.exec(slug)?.[1];
+      if (key) addReviewOrder(key);
       return orderedProducts.get(slug) ?? products.find((item) => item.slug === slug) ?? null;
     },
     async update(args) {

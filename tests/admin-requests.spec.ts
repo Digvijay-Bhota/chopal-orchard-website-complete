@@ -95,7 +95,7 @@ test("tour bookings: list, filters, pages and contact links", async ({ page }) =
   );
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 
-  // All five sections fit, and the current one is marked.
+  // The sections fit, and the current one is marked.
   const nav = page.getByRole("navigation", { name: "Admin" });
   for (const name of ["Dashboard", "Orders", "Products", "Tours", "Wholesale"]) {
     await expect(nav.getByRole("link", { name })).toBeInViewport({ ratio: 1 });

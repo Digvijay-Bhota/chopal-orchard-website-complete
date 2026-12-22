@@ -21,7 +21,7 @@ type Props<T extends Item> = {
   children: (item: T) => ReactNode;
 };
 
-function Filters({ query, filters, onApply }: { query: string; filters: Props<Item>["filters"]; onApply: (query: string) => void }) {
+export function Filters({ query, filters, onApply }: { query: string; filters: Props<Item>["filters"]; onApply: (query: string) => void }) {
   // Kept here too, so a second choice made before the URL updates keeps the first.
   const [draft, setDraft] = useState(query);
   useEffect(() => setDraft(query), [query]);

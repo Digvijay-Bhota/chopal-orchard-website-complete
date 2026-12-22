@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ProductReviews from "@/components/ProductReviews";
 import ProductBuy from "@/components/shop/ProductBuy";
 import { HarvestDates, PricePerKg, StatusBadge } from "@/components/shop/ProductParts";
 import { varietyName } from "@/lib/enquiry";
@@ -51,6 +52,8 @@ export default async function ApplePage({ params }: Props) {
           Shipping
         </Link>
       </p>
+
+      <ProductReviews productId={product.id} slug={product.slug} />
     </main>
   );
 }

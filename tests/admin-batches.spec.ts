@@ -114,6 +114,6 @@ test("the admin menu has no sideways scroll", async ({ page }) => {
   await page.goto("/admin/batches");
   const nav = page.getByRole("navigation", { name: "Admin" });
   await expect(nav.getByRole("link", { name: "Batches" })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link")).toHaveCount(6);
+  await expect(nav.getByRole("link")).toHaveCount(7);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
