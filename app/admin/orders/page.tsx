@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ListSkeleton, LoadError, Pager } from "@/components/admin/ListStates";
 import OrderDetails from "@/components/admin/OrderDetails";
@@ -12,7 +13,10 @@ type Result = { orders: Order[]; total: number; page: number; pageSize: number }
 const Skeleton = () => <ListSkeleton label="Loading orders…" />;
 
 function Orders() {
-  const list = useAdminList<Result>("/admin/orders", "/api/orders", "Failed to load orders.");
+  const router = useRouter();
+  // Kept out of the URL, because it may be a customer's phone number.
+  const [search, setSearch] = useState("");
+  const list = useAdminList<Result>("/admin/orders", "/api/orders", "Failed to load orders.", search);
   const { query, result } = list;
   const [selected, setSelected] = useState<Order | null>(null);
   const [error, setError] = useState("");
@@ -21,7 +25,16 @@ function Orders() {
   useEffect(() => {
     setSelected(null);
     setError("");
-  }, [query]);
+  }, [query, search]);
+
+  // Links saved before the search left the URL may still carry it.
+  useEffect(() => {
+    const params = new URLSearchParams(query);
+    if (!params.has("q")) return;
+    params.delete("q");
+    const rest = params.toString();
+    router.replace(rest ? `/admin/orders?${rest}` : "/admin/orders");
+  }, [query, router]);
 
   function change(update: Partial<Order> & { id: string }) {
     const merge = (order: Order) => (order.id === update.id ? { ...order, ...update } : order);
@@ -76,12 +89,19 @@ function Orders() {
     );
   }
 
-  const filtered = ["q", "status", "from", "to"].some((name) => new URLSearchParams(query).get(name));
+  const filtered = search || ["status", "from", "to"].some((name) => new URLSearchParams(query).get(name));
 
   return (
     <main className="wrap max-w-3xl py-8">
       <h1 className="page-title">Orders</h1>
-      <OrderFilters query={query} onApply={(next) => list.goTo(next)} />
+      <OrderFilters
+        query={query}
+        search={search}
+        onApply={(nextQuery, nextSearch) => {
+          setSearch(nextSearch);
+          list.goTo(nextQuery);
+        }}
+      />
       {errorBox}
 
       {list.loading && <Skeleton />}

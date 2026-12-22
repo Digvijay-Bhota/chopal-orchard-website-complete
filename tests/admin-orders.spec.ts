@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { test, expect, Page } from "@playwright/test";
+import { test, expect, Page, Request } from "@playwright/test";
 import { signInAs } from "./helpers";
 
 // The admin pages are real; their APIs are stubbed, so no database is needed.
@@ -31,27 +31,36 @@ const order = {
   ],
 };
 
+type Asked = Record<string, string>;
+
+/** The filled-in fields of a search sent in a request body. */
+const searchIn = (request: Request): Asked =>
+  Object.fromEntries(Object.entries(request.postDataJSON() as Asked).filter(([, value]) => value));
+
 /** Answers the list API like the server would and records what was asked. */
 async function stubOrders(page: Page, total = 45) {
-  const asked: URLSearchParams[] = [];
-  await page.route(/\/api\/orders(\?.*)?$/, (route) => {
-    const params = new URL(route.request().url()).searchParams;
-    asked.push(params);
-    const current = Number(params.get("page") ?? 1);
-    const matches = params.get("q") === "nobody" ? 0 : total;
+  const asked: Asked[] = [];
+  await page.route("**/api/orders", (route) => {
+    const search = searchIn(route.request());
+    asked.push(search);
+    const current = Number(search.page ?? 1);
+    const matches = search.q === "nobody" ? 0 : total;
     const orders = matches && current <= Math.ceil(matches / 20) ? [order] : [];
     return route.fulfill({ json: { orders, total: matches, page: current, pageSize: 20 } });
   });
   return asked;
 }
 
-const lastAsked = (asked: URLSearchParams[]) => () => Object.fromEntries(asked.at(-1) ?? []);
+const lastAsked = (asked: Asked[]) => () => asked.at(-1);
 
 test.beforeEach(async ({ context }) => {
   await signInAs(context);
 });
 
-test("filters go into the URL and the API request", async ({ page }) => {
+test("filters go into the URL, the search text only into the request body", async ({ page }) => {
+  const urls: string[] = [];
+  page.on("request", (request) => urls.push(request.url(), request.headers().referer ?? ""));
+  page.on("framenavigated", (frame) => urls.push(frame.url()));
   const asked = await stubOrders(page);
   await page.goto("/admin/orders");
   await expect(page.getByText("45 orders")).toBeVisible();
@@ -63,15 +72,30 @@ test("filters go into the URL and the API request", async ({ page }) => {
   await page.getByLabel("Status", { exact: true }).selectOption("to-ship");
   await page.getByLabel("From date").fill("2026-12-01");
   await page.getByLabel("To date").fill("2026-12-22");
-  const filters = { q: "90000 00000", status: "to-ship", from: "2026-12-01", to: "2026-12-22" };
-  await expect.poll(lastAsked(asked)).toEqual(filters);
+  const filters = { status: "to-ship", from: "2026-12-01", to: "2026-12-22" };
+  await expect.poll(lastAsked(asked)).toEqual({ q: "90000 00000", ...filters });
   await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual(filters);
 
+  // Turning the page keeps the search.
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect.poll(lastAsked(asked)).toEqual({ q: "90000 00000", ...filters, page: "2" });
+  // A new search starts again from page 1.
+  await page.getByLabel("Search").fill("90000 00001");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect.poll(lastAsked(asked)).toEqual({ q: "90000 00001", ...filters });
+  await expect(page).not.toHaveURL(/page=/);
+
+  // A reload keeps the filters but forgets the search text.
   await page.reload();
-  await expect(page.getByLabel("Search")).toHaveValue("90000 00000");
+  await expect(page.getByLabel("Search")).toHaveValue("");
   await expect(page.getByLabel("Status", { exact: true })).toHaveValue("to-ship");
   await expect(page.getByLabel("From date")).toHaveValue("2026-12-01");
 
+  await page.goBack();
+  await expect(page).toHaveURL(/page=2/);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(page.getByLabel("To date")).toHaveValue("2026-12-22");
   await page.goBack();
   await expect(page.getByLabel("To date")).toHaveValue("");
 
@@ -79,6 +103,34 @@ test("filters go into the URL and the API request", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/orders$/);
   await expect(page.getByLabel("Search")).toHaveValue("");
   await expect.poll(lastAsked(asked)).toEqual({});
+
+  expect(urls.length).toBeGreaterThan(0);
+  expect(urls.filter((url) => /90000|[?&]q=/.test(url))).toEqual([]);
+});
+
+test("a search is cleared, and an old link loses its search text", async ({ page }) => {
+  const asked = await stubOrders(page);
+  await page.goto("/admin/orders?q=9000000000&status=refund&page=2");
+  await expect(page).toHaveURL(/\/admin\/orders\?status=refund&page=2$/);
+  await expect(page.getByText("Page 2 of 3")).toBeVisible();
+  expect(asked.every((search) => !search.q)).toBe(true);
+
+  await page.goto("/admin/orders");
+  await page.getByLabel("Search").fill("asha");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect.poll(lastAsked(asked)).toEqual({ q: "asha" });
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByLabel("Search")).toHaveValue("");
+  await expect.poll(lastAsked(asked)).toEqual({});
+});
+
+test("the order search cannot be sent in a URL", async ({ context }) => {
+  for (const path of ["/api/orders?q=x", "/api/orders/export?q=x"]) {
+    expect((await context.request.get(path)).status(), path).toBe(405);
+  }
+  const response = await context.request.post("/api/orders", { data: { page: "0" } });
+  expect(response.status()).toBe(400);
+  expect(await response.json()).toEqual({ error: "Unknown page." });
 });
 
 test("pages can be turned, and a page past the end is not a dead end", async ({ page }) => {
@@ -99,7 +151,9 @@ test("pages can be turned, and a page past the end is not a dead end", async ({ 
 
 test("no matches and no orders read differently", async ({ page }) => {
   await stubOrders(page);
-  await page.goto("/admin/orders?q=nobody");
+  await page.goto("/admin/orders");
+  await page.getByLabel("Search").fill("nobody");
+  await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByText("No orders match.")).toBeVisible();
 
   await stubOrders(page, 0);
@@ -108,8 +162,8 @@ test("no matches and no orders read differently", async ({ page }) => {
 });
 
 test("a slow, older answer does not replace a newer one", async ({ page }) => {
-  await page.route(/\/api\/orders(\?.*)?$/, async (route) => {
-    const status = new URL(route.request().url()).searchParams.get("status");
+  await page.route("**/api/orders", async (route) => {
+    const { status } = searchIn(route.request());
     if (status === "PACKED") await new Promise((done) => setTimeout(done, 1000));
     const total = status === "PACKED" ? 7 : status === "SHIPPED" ? 3 : 1;
     await route.fulfill({ json: { orders: [order], total, page: 1, pageSize: 20 } }).catch(() => {});
@@ -117,7 +171,7 @@ test("a slow, older answer does not replace a newer one", async ({ page }) => {
   await page.goto("/admin/orders");
   await expect(page.getByText("1 order", { exact: true })).toBeVisible();
 
-  const slow = page.waitForRequest(/status=PACKED/);
+  const slow = page.waitForRequest((request) => request.postData()?.includes("PACKED") ?? false);
   await page.getByLabel("Status", { exact: true }).selectOption("PACKED");
   await slow;
   await page.getByLabel("Status", { exact: true }).selectOption("SHIPPED");
@@ -128,11 +182,11 @@ test("a slow, older answer does not replace a newer one", async ({ page }) => {
 
 test("export downloads the filtered orders, or says why not", async ({ page }) => {
   await stubOrders(page);
-  const exported: string[] = [];
-  await page.route("**/api/orders/export?*", (route) => {
-    const params = new URL(route.request().url()).searchParams;
-    exported.push(params.toString());
-    if (!params.get("from")) {
+  const exported: Asked[] = [];
+  await page.route("**/api/orders/export", (route) => {
+    const search = searchIn(route.request());
+    exported.push(search);
+    if (!search.from) {
       return route.fulfill({ status: 400, json: { error: "Choose a shorter date range and export again." } });
     }
     return route.fulfill({
@@ -145,6 +199,7 @@ test("export downloads the filtered orders, or says why not", async ({ page }) =
   await page.getByRole("button", { name: "Export CSV" }).click();
   await expect(page.getByText("Choose a shorter date range")).toBeVisible();
 
+  await page.getByLabel("Search").fill("90000 00000");
   await page.getByLabel("From date").fill("2026-12-01");
   await expect(page.getByText("Choose a shorter date range")).toBeHidden();
   const download = page.waitForEvent("download");
@@ -152,7 +207,7 @@ test("export downloads the filtered orders, or says why not", async ({ page }) =
   const file = await download;
   expect(file.suggestedFilename()).toBe("orders-2026-12-22.csv");
   expect(await readFile(await file.path(), "utf8")).toBe("Order number\r\n");
-  expect(exported).toEqual(["", "from=2026-12-01"]);
+  expect(exported).toEqual([{}, { q: "90000 00000", from: "2026-12-01" }]);
 });
 
 test("a paid order is not offered for cancelling", async ({ page }) => {
