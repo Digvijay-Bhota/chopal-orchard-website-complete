@@ -1,4 +1,6 @@
 export const TOUR_PRICE_PER_GUEST = 500;
+/** Our home can look after this many visitors in a day. */
+export const TOUR_MAX_GUESTS = 10;
 
 export const TOUR_SLOTS: Record<string, string> = {
   MORNING_9AM: "Morning, 9:00 AM",

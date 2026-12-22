@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
-import { SOCIAL_LINKS, whatsappLink } from "@/lib/site";
+import { ORCHARD_ADDRESS, SOCIAL_LINKS, whatsappLink } from "@/lib/site";
 
 const POLICIES = ["Contact", "Shipping", "Refund", "Privacy", "Terms"];
 
@@ -17,7 +17,7 @@ export default function SiteFooter() {
       <div className="wrap grid gap-8 sm:grid-cols-3">
         <div>
           <p className="font-serif text-lg font-bold text-white">Chopal Orchard</p>
-          <p className="mt-2">Chopal, Shimla, Himachal Pradesh, India</p>
+          <p className="mt-2">{ORCHARD_ADDRESS}</p>
           <a
             href={whatsappLink("Hi! I have a question about your apples.")}
             target="_blank"

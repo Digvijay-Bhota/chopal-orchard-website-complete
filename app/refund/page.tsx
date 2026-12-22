@@ -17,9 +17,19 @@ export default function Page() {
       <PolicySection
         heading="Damaged or spoiled fruit"
         items={[
-          "Tell us on WhatsApp within 24 hours of delivery, with your order number and clear photos of the box and fruit.",
-          "After checking, we will send a replacement if stock allows, or refund the affected amount.",
+          "Message us on WhatsApp with your order number and clear photos of the box and fruit. A short video helps.",
+          "We refund money for damaged fruit. We do not send a replacement.",
+          "The refund is for the damaged share of your box. If every apple is ruined, that is the whole order.",
           "Small differences in size, shape and colour are normal for fresh fruit and are not damage.",
+        ]}
+      />
+      <PolicySection
+        heading="How soon to tell us"
+        items={[
+          "Within 24 hours of delivery: a full refund for the damaged fruit.",
+          "After 24 and up to 48 hours: half of it.",
+          "After 48 and up to 72 hours: one third of it.",
+          "After 72 hours we cannot give a refund.",
         ]}
       />
       <PolicySection

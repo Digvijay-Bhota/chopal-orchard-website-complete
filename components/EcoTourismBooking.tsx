@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
 import SentNotice from "@/components/SentNotice";
 import { useToday } from "@/components/useToday";
-import { TOUR_PRICE_PER_GUEST, TOUR_SLOTS } from "@/lib/tour";
+import { TOUR_MAX_GUESTS, TOUR_PRICE_PER_GUEST, TOUR_SLOTS } from "@/lib/tour";
 
 const EMPTY = { guestName: "", guestPhone: "", guestEmail: "", visitDate: "", tourSlot: "MORNING_9AM" };
 
@@ -48,10 +48,12 @@ export default function EcoTourismBooking() {
           <p className="eyebrow">Tour</p>
           <h2 className="section-title">Visit the orchard</h2>
           <p className="lead">
-            Walk through our orchard in Chopal. What is on the trees depends on the season.
+            Walk through our orchard and village in Chopal, and pick apples by hand in harvest season. A welcome tea is free.
           </p>
           <p className="mt-4 text-lg font-bold">₹{TOUR_PRICE_PER_GUEST} per guest</p>
-          <p className="text-sm text-mist-700">You do not pay online when you request a visit.</p>
+          <p className="text-sm text-mist-700">
+            We host up to {TOUR_MAX_GUESTS} visitors a day. You do not pay online when you request a visit.
+          </p>
         </div>
 
         {reference !== null ? (
@@ -80,7 +82,7 @@ export default function EcoTourismBooking() {
                 label="Guests"
                 type="number"
                 min={1}
-                max={20}
+                max={TOUR_MAX_GUESTS}
                 value={guests}
                 onChange={(e) => setGuests(parseInt(e.target.value) || 1)}
               />
