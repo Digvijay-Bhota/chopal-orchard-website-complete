@@ -63,10 +63,8 @@ export async function loadDashboard(
 
   const [
     paid,
-    statusGroups,
-    toShipCount,
+    groups,
     toShipRows,
-    refundCount,
     refundRows,
     lowStock,
     recent,
@@ -85,10 +83,9 @@ export async function loadDashboard(
       },
       select: { total: true, createdAt: true },
     }),
-    db.order.groupBy({ by: ["status"], _count: { _all: true } }),
-    db.order.count({ where: TO_SHIP }),
+    // One pass over the orders gives every count below.
+    db.order.groupBy({ by: ["status", "paymentStatus", "refundRequired"], _count: { _all: true } }),
     db.order.findMany({ where: TO_SHIP, ...oldest, select: orderRow }),
-    db.order.count({ where: toRefund }),
     db.order.findMany({ where: toRefund, ...oldest, select: { ...orderRow, refundReason: true } }),
     db.product.findMany({
       where: { isAvailable: true, stockKg: { lt: LOW_STOCK_KG } },
@@ -104,6 +101,9 @@ export async function loadDashboard(
     // Tour dates are stored as UTC midnight of the calendar day.
     db.tourBooking.count({ where: { status: BookingStatus.CONFIRMED, tourDate: { gte: new Date(today) } } }),
   ]);
+
+  const countOrders = (matches: (group: (typeof groups)[number]) => boolean) =>
+    groups.filter(matches).reduce((sum, group) => sum + group._count._all, 0);
 
   // Money is added up in paise, so there is no decimal drift.
   const totals = new Map(dates.map((date) => [date, { paise: 0, orders: 0 }]));
@@ -127,11 +127,17 @@ export async function loadDashboard(
     days: days.map(({ date, paise, orders }) => ({ date, revenue: paise / 100, orders })),
     statuses: Object.values(OrderStatus).map((status) => ({
       status,
-      count: statusGroups.find((group) => group.status === status)?._count._all ?? 0,
+      count: countOrders((group) => group.status === status),
     })),
-    toShip: { count: toShipCount, orders: toShipRows.map(toRow) },
+    toShip: {
+      count: countOrders(
+        ({ status, paymentStatus }) =>
+          paymentStatus === TO_SHIP.paymentStatus && TO_SHIP.status.in.some((unsent) => unsent === status)
+      ),
+      orders: toShipRows.map(toRow),
+    },
     refunds: {
-      count: refundCount,
+      count: countOrders((group) => group.refundRequired),
       orders: refundRows.map((order) => ({ ...toRow(order), reason: order.refundReason })),
     },
     newEnquiries,
