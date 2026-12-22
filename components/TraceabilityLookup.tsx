@@ -3,6 +3,7 @@
 /** Batch lookup, backed by `/api/traceability`. */
 
 import { FormEvent, useState } from "react";
+import Photo from "@/components/Photo";
 import { calendarDate } from "@/lib/format";
 import { sizedImage } from "@/lib/image";
 
@@ -33,11 +34,11 @@ export default function TraceabilityLookup() {
     setError("");
     try {
       const response = await fetch(`/api/traceability?batchCode=${encodeURIComponent(clean)}`);
-      const data = await response.json();
-      if (response.ok) setBatch(data);
-      else setError(data.error || "No batch found with that code.");
+      const data = await response.json().catch(() => null);
+      if (response.ok && data?.batchCode) setBatch(data);
+      else setError(data?.error || "Could not check that code. Please try again.");
     } catch {
-      setError("Could not check that code. Please try again.");
+      setError("Could not reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -58,6 +59,8 @@ export default function TraceabilityLookup() {
             onChange={(e) => setCode(e.target.value)}
             autoCapitalize="characters"
             autoComplete="off"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "batch-code-error" : undefined}
           />
           <button type="submit" className="btn-outline shrink-0" disabled={loading}>
             {loading ? "Checking…" : "Check"}
@@ -66,41 +69,44 @@ export default function TraceabilityLookup() {
       </form>
 
       {error && (
-        <p role="alert" className="notice-error mt-3">
+        <p id="batch-code-error" role="alert" className="notice-error mt-3">
           {error}
         </p>
       )}
 
-      {batch && (
-        <div className="mt-4" aria-live="polite">
-          <p className="badge bg-pine-100 text-pine-900">
-            {batch.isVerified ? "Verified harvest batch" : "Harvest batch record"}
-          </p>
-          <h4 className="mt-2 font-serif text-lg font-bold">
-            {batch.productName} ({batch.batchCode})
-          </h4>
-          <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-            <dt className="text-mist-600">Variety</dt>
-            <dd>{batch.productVariety}</dd>
-            <dt className="text-mist-600">Harvest date</dt>
-            <dd>
-              {batch.harvestDate ? calendarDate(batch.harvestDate) : "Not recorded"}
-            </dd>
-            <dt className="text-mist-600">Tree block</dt>
-            <dd>{batch.treeBlock}</dd>
-          </dl>
-          {batch.farmerNotes && <p className="notice mt-3">{batch.farmerNotes}</p>}
-          {batch.images?.[0] && (
-            <img
-              src={sizedImage(batch.images[0], 800)}
-              alt={`Photo of batch ${batch.batchCode}`}
-              loading="lazy"
-              decoding="async"
-              className="mt-3 aspect-video w-full rounded-xl object-cover"
-            />
-          )}
-        </div>
-      )}
+      {/* Stays on the page, so a new result is read out. */}
+      <div aria-live="polite">
+        {batch && (
+          <div className="mt-4 break-words">
+            <p className="badge bg-pine-100 text-pine-900">
+              {batch.isVerified ? "Verified harvest batch" : "Harvest batch record"}
+            </p>
+            <h4 className="mt-2 font-serif text-lg font-bold">
+              {batch.productName} ({batch.batchCode})
+            </h4>
+            <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
+              <dt className="text-mist-600">Variety</dt>
+              <dd>{batch.productVariety}</dd>
+              <dt className="text-mist-600">Harvest date</dt>
+              <dd>
+                {batch.harvestDate ? calendarDate(batch.harvestDate) : "Not recorded"}
+              </dd>
+              <dt className="text-mist-600">Tree block</dt>
+              <dd>{batch.treeBlock}</dd>
+            </dl>
+            {batch.farmerNotes && <p className="notice mt-3">{batch.farmerNotes}</p>}
+            {batch.images?.[0] && (
+              <Photo
+                src={sizedImage(batch.images[0], 800)}
+                alt={`Photo of batch ${batch.batchCode}`}
+                loading="lazy"
+                decoding="async"
+                className="mt-3 aspect-video w-full rounded-xl object-cover"
+              />
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

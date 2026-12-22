@@ -194,3 +194,30 @@ test("order details link to the packing slip", async ({ page }) => {
   await page.getByRole("button", { name: "View details" }).click();
   await expect(page.getByRole("link", { name: "Packing slip" })).toHaveAttribute("href", "/admin/orders/o1/slip");
 });
+
+test("filters changed quickly are all kept", async ({ page }) => {
+  const asked = await stubOrders(page);
+  await page.goto("/admin/orders");
+  await expect(page.getByText("45 orders")).toBeVisible();
+
+  // Different gaps, so some changes land while an earlier one is still reaching the URL.
+  for (const gap of [0, 5, 10, 20, 40]) {
+    await page.evaluate(async (wait) => {
+      const change = async (id: string, value: string) => {
+        const field = document.getElementById(id) as HTMLInputElement | HTMLSelectElement;
+        const proto = field instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(field, value);
+        field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+        await new Promise((done) => setTimeout(done, wait));
+      };
+      await change("order-status", "to-ship");
+      await change("order-from", "2026-12-01");
+      await change("order-to", "2026-12-22");
+    }, gap);
+    await expect.poll(lastAsked(asked), `gap ${gap}`).toEqual({ status: "to-ship", from: "2026-12-01", to: "2026-12-22" });
+    await expect(page.getByLabel("From date")).toHaveValue("2026-12-01");
+    await page.getByRole("button", { name: "Clear" }).click();
+    await expect.poll(lastAsked(asked)).toEqual({});
+    await expect(page.getByLabel("From date")).toHaveValue("");
+  }
+});

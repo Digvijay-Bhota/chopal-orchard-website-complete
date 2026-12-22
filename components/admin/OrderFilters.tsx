@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Field from "@/components/Field";
 import { statusLabel, STATUS_LABELS } from "@/lib/orderStatus";
 
@@ -29,16 +29,34 @@ export default function OrderFilters({ query, onApply }: { query: string; onAppl
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
 
+  // The filters last sent to the URL, until they arrive there.
+  const pending = useRef<string | null>(null);
+
   useEffect(() => {
+    // An earlier change arriving late must not undo a newer one.
+    if (pending.current !== null && pending.current !== applied) return;
+    pending.current = null;
     setDraft(read(applied));
     setExportError("");
   }, [applied]);
 
+  // Back and Forward always win.
+  useEffect(() => {
+    const onMove = () => (pending.current = null);
+    window.addEventListener("popstate", onMove);
+    return () => window.removeEventListener("popstate", onMove);
+  }, []);
+
+  function send(nextQuery: string) {
+    if (nextQuery === (pending.current ?? applied)) return;
+    pending.current = nextQuery;
+    onApply(nextQuery);
+  }
+
   function apply(changes: Partial<Filters> = {}) {
     const next = { ...draft, ...changes };
     setDraft(next);
-    const nextQuery = filterQuery(next);
-    if (nextQuery !== applied) onApply(nextQuery);
+    send(filterQuery(next));
   }
 
   const dateField = (name: "from" | "to", label: string) => (
@@ -132,7 +150,9 @@ export default function OrderFilters({ query, onApply }: { query: string; onAppl
           className="btn-outline"
           onClick={() => {
             setDraft(read(""));
-            onApply("");
+            // With no filters set, Clear still goes back to page 1.
+            if (applied || pending.current) send("");
+            else onApply("");
           }}
         >
           Clear

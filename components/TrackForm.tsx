@@ -1,9 +1,19 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import Field from "@/components/Field";
 import { statusLabel } from "@/lib/orderStatus";
 import { whatsappLink } from "@/lib/site";
+
+/** Fills the order number from ?order=. On its own, so the form stays in the static page. */
+function OrderFromLink({ onFound }: { onFound: (orderNumber: string) => void }) {
+  const order = useSearchParams().get("order");
+  useEffect(() => {
+    if (order) onFound(order.slice(0, 60));
+  }, [order, onFound]);
+  return null;
+}
 
 export default function TrackForm() {
   const [orderNumber, setOrderNumber] = useState("");
@@ -34,11 +44,11 @@ export default function TrackForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderNumber, phone }),
       });
-      const data = await response.json();
-      if (response.ok) setResult(data);
-      else setMessage(data.error || "Could not check your order.");
+      const data = await response.json().catch(() => null);
+      if (response.ok && data?.status) setResult(data);
+      else setMessage(data?.error || "Could not check your order. Please try again.");
     } catch {
-      setMessage("Could not reach the server. Please try again.");
+      setMessage("Could not reach the server. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -46,6 +56,9 @@ export default function TrackForm() {
 
   return (
     <>
+      <Suspense>
+        <OrderFromLink onFound={setOrderNumber} />
+      </Suspense>
       <form onSubmit={submit} noValidate className="card mt-6 space-y-4">
         <Field
           id="track-order"
@@ -75,7 +88,7 @@ export default function TrackForm() {
         <div role="alert" className="notice-error mt-4">
           <p>{message}</p>
           <a
-            className="link mt-2 inline-block"
+            className="link inline-flex min-h-12 items-center"
             href={whatsappLink("Hi! I need help finding my order.")}
             target="_blank"
             rel="noopener noreferrer"
@@ -85,19 +98,22 @@ export default function TrackForm() {
         </div>
       )}
 
-      {result && (
-        <div className="card mt-4" role="status">
-          <p className="text-sm text-mist-600">Status</p>
-          <p className="text-2xl font-bold">{statusLabel(result.status)}</p>
-          {result.trackingUrl ? (
-            <a href={result.trackingUrl} target="_blank" rel="noopener noreferrer" className="btn-outline mt-3">
-              Track shipment
-            </a>
-          ) : (
-            <p className="mt-2 text-sm text-mist-600">No tracking link yet.</p>
-          )}
-        </div>
-      )}
+      {/* Stays on the page, so a new result is read out. */}
+      <div role="status">
+        {result && (
+          <div className="card mt-4">
+            <p className="text-sm text-mist-600">Status</p>
+            <p className="text-2xl font-bold">{statusLabel(result.status)}</p>
+            {result.trackingUrl ? (
+              <a href={result.trackingUrl} target="_blank" rel="noopener noreferrer" className="btn-outline mt-3">
+                Track shipment
+              </a>
+            ) : (
+              <p className="mt-2 text-sm text-mist-600">No tracking link yet.</p>
+            )}
+          </div>
+        )}
+      </div>
     </>
   );
 }

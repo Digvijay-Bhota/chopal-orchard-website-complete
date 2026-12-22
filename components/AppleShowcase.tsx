@@ -11,6 +11,7 @@ import ProductCard from "./shop/ProductCard";
 import { AskOnWhatsApp } from "./shop/ProductParts";
 import { orderStatus, type Product } from "./shop/types";
 import { useBoxSelection } from "./shop/useBoxSelection";
+import { useHashScroll } from "./shop/useHashScroll";
 
 export default function AppleShowcase() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -33,6 +34,8 @@ export default function AppleShowcase() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useHashScroll(state !== "loading");
 
   const allClosed = products.length > 0 && products.every((product) => orderStatus(product).closed);
 
@@ -90,7 +93,7 @@ export default function AppleShowcase() {
         {selection && <Checkout selection={selection} onChange={setSelection} />}
 
         <p className="mt-8 text-sm">
-          <a href="#b2b" className="link">
+          <a href="#b2b" className="link inline-flex min-h-12 items-center">
             Looking for wholesale quantities?
           </a>
         </p>

@@ -1,6 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
+
 export default function Error({ reset }: { error: Error; reset: () => void }) {
+  // A page that fails on the server arrives without a title.
+  useEffect(() => {
+    document.title = "Something went wrong | Chopal Apple Orchard";
+  }, []);
+
   return (
     <main className="wrap section max-w-xl text-center">
       <h1 className="page-title">Something went wrong</h1>

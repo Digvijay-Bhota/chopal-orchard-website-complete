@@ -24,8 +24,8 @@ export default function ProductCard({
       </Link>
       <div className="break-words p-5">
         <StatusBadge product={product} />
-        <h3 className="mt-3 text-xl">
-          <Link href={href} className="hover:text-ruby-700">
+        <h3 className="mt-1 text-xl">
+          <Link href={href} className="block py-2 hover:text-ruby-700">
             {product.name}
           </Link>
         </h3>

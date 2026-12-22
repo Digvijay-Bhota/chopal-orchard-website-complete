@@ -1,6 +1,7 @@
 /** Pieces shared by the shop cards and the product page. */
 
 import { MessageCircle } from "lucide-react";
+import Photo from "@/components/Photo";
 import { BOX_SIZES_KG, boxPrice } from "@/lib/boxes";
 import { sizedImage } from "@/lib/image";
 import { whatsappLink } from "@/lib/site";
@@ -16,7 +17,7 @@ export function ProductPhoto({ product, eager }: { product: Product; eager?: boo
     );
   }
   return (
-    <img
+    <Photo
       src={sizedImage(image, 800)}
       srcSet={`${sizedImage(image, 400)} 400w, ${sizedImage(image, 800)} 800w`}
       sizes="(min-width: 768px) 480px, 100vw"

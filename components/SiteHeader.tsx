@@ -30,7 +30,7 @@ export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-mist-200 bg-white/95 backdrop-blur">
       <div className="wrap flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/" className="flex min-h-12 items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-pine-800 text-white">
             <Mountain className="h-5 w-5" aria-hidden />
           </span>
@@ -42,7 +42,7 @@ export default function SiteHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-semibold text-mist-700 hover:text-ruby-700"
+              className="inline-flex min-h-12 items-center text-sm font-semibold text-mist-700 hover:text-ruby-700"
             >
               {link.label}
             </Link>

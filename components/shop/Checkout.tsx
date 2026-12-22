@@ -76,7 +76,7 @@ export default function Checkout({
     if (firstBad) return document.getElementById(firstBad.name)?.focus();
 
     if (!(window as any).Razorpay) {
-      setMessage("Payment is still loading. Please try again in a moment.");
+      setMessage("Payment has not loaded yet. Check your connection and try again in a moment.");
       return;
     }
 
@@ -134,8 +134,10 @@ export default function Checkout({
 
   return (
     <form id="checkout" onSubmit={pay} noValidate className="mt-8 grid items-start gap-6 lg:grid-cols-5">
-      <div className="card lg:col-span-3">
-        <h3 className="text-2xl">Delivery details</h3>
+      <div className="card min-w-0 lg:col-span-3">
+        <h3 id="checkout-heading" tabIndex={-1} className="text-2xl">
+          Delivery details
+        </h3>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {CHECKOUT_FIELDS.map((field) => (
             <div key={field.name} className={field.name === "shippingAddress" ? "sm:col-span-2" : ""}>
@@ -159,9 +161,9 @@ export default function Checkout({
         </div>
       </div>
 
-      <div className="card lg:col-span-2">
+      <div className="card min-w-0 lg:col-span-2">
         <h3 className="text-2xl">Order summary</h3>
-        <p className="mt-1 font-semibold">{product.name}</p>
+        <p className="mt-1 break-words font-semibold">{product.name}</p>
 
         <div className="mt-3 grid grid-cols-2 gap-3">
           <label className="label">
@@ -226,6 +228,9 @@ export default function Checkout({
           </p>
         )}
 
+        <p role="status" className="sr-only">
+          {confirming && !message ? "Confirming your payment. Please wait." : ""}
+        </p>
         <button
           type="submit"
           disabled={busy || confirming || quantityKg > product.stockKg}
