@@ -13,17 +13,17 @@ import { findShopProduct } from "@/lib/shopProducts";
 // Price and stock must be current, and the build needs no database.
 export const dynamic = "force-dynamic";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 const load = cache((slug: string) => findShopProduct(prisma, slug));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await load(params.slug);
+  const product = await load((await params).slug);
   return product ? productMetadata(product) : {};
 }
 
 export default async function ApplePage({ params }: Props) {
-  const product = await load(params.slug);
+  const product = await load((await params).slug);
   if (!product) notFound();
 
   return (

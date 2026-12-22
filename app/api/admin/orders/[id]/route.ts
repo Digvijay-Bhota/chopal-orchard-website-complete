@@ -5,13 +5,13 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 /** What the packing slip needs: no prices, notes or payment ids. */
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const authError = await requireAdmin(request);
     if (authError) return authError;
 
     const order = await prisma.order.findUnique({
-      where: { id: params.id },
+      where: { id: (await params).id },
       select: {
         orderNumber: true,
         createdAt: true,

@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 /** Fake value, used only to sign the admin cookie in browser tests. */
 export const E2E_SECRET = "fake-secret-for-browser-tests-only";
+export const E2E_ADMIN_PASSWORD = "made-up-password-for-tests";
+export const E2E_RAZORPAY_SECRET = "fake-razorpay-secret";
+export const E2E_WEBHOOK_SECRET = "fake-webhook-secret";
 export default defineConfig({
   testDir: "./tests",
   forbidOnly: !!process.env.CI,
@@ -15,10 +18,28 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 5"], viewport: { width: 360, height: 740 } } },
   ],
   webServer: {
-    // The preload swaps the database for made-up products held in memory.
-    command: "node -r ./tests/fake-prisma.cjs node_modules/next/dist/bin/next start -p 3123",
+    // The preloads swap the database for made-up records held in memory, and cut off the network.
+    command: "node -r ./tests/fake-prisma.cjs -r ./tests/fake-network.cjs node_modules/next/dist/bin/next start -p 3123",
     url: "http://localhost:3123",
     reuseExistingServer: false,
-    env: { NEXTAUTH_SECRET: E2E_SECRET, NEXTAUTH_URL: "http://localhost:3123" },
+    // Made-up values only. Empty ones stop a local env file or shell from turning a real service on.
+    env: {
+      NEXTAUTH_SECRET: E2E_SECRET,
+      NEXTAUTH_URL: "http://localhost:3123",
+      E2E_ADMIN_PASSWORD,
+      RAZORPAY_KEY_ID: "rzp_test_fake",
+      RAZORPAY_KEY_SECRET: E2E_RAZORPAY_SECRET,
+      RAZORPAY_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
+      DATABASE_URL: "postgresql://fake:fake@127.0.0.1:1/fake",
+      DIRECT_URL: "postgresql://fake:fake@127.0.0.1:1/fake",
+      RESEND_API_KEY: "",
+      SENDGRID_API_KEY: "",
+      TWILIO_ACCOUNT_SID: "",
+      TWILIO_AUTH_TOKEN: "",
+      UPSTASH_REDIS_REST_URL: "",
+      UPSTASH_REDIS_REST_TOKEN: "",
+      OPENWEATHERMAP_API_KEY: "",
+      CLOUDINARY_API_SECRET: "",
+    },
   },
 });

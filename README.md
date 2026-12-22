@@ -1,6 +1,6 @@
 # 🏔️ Chopal Apple Orchard — Premium Website
 
-> Next.js 14 website and shop for an apple orchard in Chopal, Shimla, Himachal Pradesh, India.
+> Next.js 16 website and shop for an apple orchard in Chopal, Shimla, Himachal Pradesh, India.
 
 ## 📁 Project Structure
 
@@ -20,7 +20,7 @@ lib/                      # Database, orders, payments, validation, email
 prisma/                   # schema.prisma, seed.ts, sql/
 tests/                    # Playwright browser tests
 unit/                     # Unit tests
-middleware.ts             # Admin-only access to /admin pages
+proxy.ts                  # Admin-only access to /admin pages
 tailwind.config.ts        # Colour palette
 vercel.json               # Only main deploys automatically
 ```
@@ -28,6 +28,8 @@ vercel.json               # Only main deploys automatically
 ## 🚀 Quick Start
 
 ### 1. Clone & Install
+
+Needs Node.js 20.9 or newer.
 
 ```bash
 git clone https://github.com/your-org/chopal-orchard.git
@@ -121,7 +123,8 @@ npm run build && npm run test:e2e
 ```
 
 The browser tests need no database or accounts: their server loads
-`tests/fake-prisma.cjs`, which holds made-up records in memory.
+`tests/fake-prisma.cjs`, which holds made-up records in memory, and
+`tests/fake-network.cjs`, which answers for Razorpay and refuses other calls out.
 
 ## 🌐 Deployment (Vercel + Supabase)
 

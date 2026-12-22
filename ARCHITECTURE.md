@@ -2,7 +2,7 @@
 
 ## Overview
 
-One Next.js 14 (App Router) application, deployed on Vercel. Data is stored in
+One Next.js 16 (App Router) application, deployed on Vercel. Data is stored in
 PostgreSQL (Supabase) through Prisma, payments go through Razorpay, and
 administrators sign in with NextAuth.
 
@@ -12,7 +12,7 @@ Browser (shop, forms, admin)
 Next.js on Vercel
   ├─ Pages and components
   ├─ API route handlers (app/api)
-  └─ Middleware (admin-only /admin pages)
+  └─ Proxy (admin-only /admin pages)
         │
   ├─ PostgreSQL via Prisma ── products, batches, orders, bookings, enquiries, users
   ├─ Razorpay ─────────────── payments and webhook
@@ -71,7 +71,7 @@ Admin APIs also check for a signed-in administrator on the server.
 
 | Layer         | Technology                  | Purpose                          |
 | ------------- | --------------------------- | -------------------------------- |
-| **Frontend**  | Next.js 14 (App Router)     | Pages and API route handlers     |
+| **Frontend**  | Next.js 16 (App Router)     | Pages and API route handlers     |
 | **Styling**   | Tailwind CSS                | Utility-first, orchard palette   |
 | **Icons**     | Lucide                      | Interface icons                  |
 | **ORM**       | Prisma                      | Type-safe database operations    |
