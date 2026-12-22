@@ -5,9 +5,14 @@ import {
   PaymentStatus,
   type PrismaClient,
 } from "@prisma/client";
+import { BOX_SIZES_KG } from "./boxes";
+import { PERIODS, type Period } from "./dashboardChart";
 
 /** The default largest single order, so less than this cannot fill one. */
 export const LOW_STOCK_KG = 50;
+
+const TOP_PRODUCTS = 5;
+const HISTORY_DAYS = Math.max(...PERIODS);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -49,6 +54,28 @@ function toRow(order: {
   };
 }
 
+type SoldItem = { productId: string; quantityKg: unknown; totalPrice: unknown; product: { name: string } };
+
+/** The best sellers by item value, which leaves out shipping. */
+function topProducts(items: SoldItem[]) {
+  const sold = new Map<string, { id: string; name: string; grams: number; paise: number }>();
+  for (const item of items) {
+    const row = sold.get(item.productId) ?? { id: item.productId, name: item.product.name, grams: 0, paise: 0 };
+    row.grams += Math.round(Number(item.quantityKg) * 1000);
+    row.paise += Math.round(Number(item.totalPrice) * 100);
+    sold.set(item.productId, row);
+  }
+  const ranked = [...sold.values()].sort(
+    (a, b) => b.paise - a.paise || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+  );
+  return {
+    products: ranked
+      .slice(0, TOP_PRODUCTS)
+      .map(({ id, name, grams, paise }) => ({ id, name, kg: grams / 1000, revenue: paise / 100 })),
+    otherProducts: Math.max(0, ranked.length - TOP_PRODUCTS),
+  };
+}
+
 /** Everything the admin dashboard shows. Days are India days. */
 export async function loadDashboard(
   db: Pick<PrismaClient, "order" | "product" | "b2BInquiry" | "tourBooking">,
@@ -56,7 +83,9 @@ export async function loadDashboard(
 ) {
   // Midnight UTC of today's India date, used to count calendar days.
   const today = Date.parse(indiaDate(now));
-  const dates = Array.from({ length: 30 }, (_, i) => new Date(today - (29 - i) * DAY_MS).toISOString().slice(0, 10));
+  const dates = Array.from({ length: HISTORY_DAYS }, (_, i) =>
+    new Date(today - (HISTORY_DAYS - 1 - i) * DAY_MS).toISOString().slice(0, 10)
+  );
 
   const toRefund = { refundRequired: true };
   const oldest = { orderBy: { createdAt: "asc" as const }, take: 5 };
@@ -77,11 +106,15 @@ export async function loadDashboard(
         paymentStatus: PaymentStatus.COMPLETED,
         status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
         createdAt: {
-          gte: new Date(today - 29 * DAY_MS - INDIA_OFFSET_MS),
+          gte: new Date(today - (HISTORY_DAYS - 1) * DAY_MS - INDIA_OFFSET_MS),
           lt: new Date(today + DAY_MS - INDIA_OFFSET_MS),
         },
       },
-      select: { total: true, createdAt: true },
+      select: {
+        total: true,
+        createdAt: true,
+        items: { select: { productId: true, quantityKg: true, totalPrice: true, product: { select: { name: true } } } },
+      },
     }),
     // One pass over the orders gives every count below.
     db.order.groupBy({ by: ["status", "paymentStatus", "refundRequired"], _count: { _all: true } }),
@@ -122,8 +155,15 @@ export async function loadDashboard(
     };
   };
 
+  const top = (length: Period) => {
+    const first = dates[dates.length - length];
+    return topProducts(paid.filter((order) => indiaDate(order.createdAt) >= first).flatMap((order) => order.items));
+  };
+
   return {
-    revenue: { today: period(1), week: period(7), month: period(30) },
+    updatedAt: now.toISOString(),
+    revenue: { today: period(1), 7: period(7), 30: period(30), 90: period(90) },
+    topProducts: { 7: top(7), 30: top(30), 90: top(90) },
     days: days.map(({ date, paise, orders }) => ({ date, revenue: paise / 100, orders })),
     statuses: Object.values(OrderStatus).map((status) => ({
       status,
@@ -143,7 +183,13 @@ export async function loadDashboard(
     newEnquiries,
     upcomingTours,
     lowStockKg: LOW_STOCK_KG,
-    lowStock: lowStock.map((product) => ({ id: product.id, name: product.name, stockKg: Number(product.stockKg) })),
+    lowStock: lowStock.map((product) => ({
+      id: product.id,
+      name: product.name,
+      stockKg: Number(product.stockKg),
+      // The shop shows "Sold out" when the smallest box cannot be filled.
+      soldOut: Number(product.stockKg) < Math.min(...BOX_SIZES_KG),
+    })),
     recent: recent.map((order) => ({ ...toRow(order), paymentStatus: order.paymentStatus })),
   };
 }

@@ -1,11 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadDashboard, LOW_STOCK_KG } from "../lib/dashboard";
+import { axisMax, weeklyBars } from "../lib/dashboardChart";
+import { shortRupees } from "../lib/format";
 
 // 3.30 pm on 22 December in India, which starts at 18:30 UTC the day before.
 const NOW = new Date("2026-12-22T10:00:00Z");
 
-const paid = (at: string, total: number | string) => ({ total, createdAt: new Date(at) });
+const paid = (at: string, total: number | string, items: object[] = []) => ({ total, createdAt: new Date(at), items });
+
+const item = (productId: string, quantityKg: number | string, totalPrice: number | string, name = productId) => ({
+  productId,
+  quantityKg,
+  totalPrice,
+  product: { name },
+});
 
 const group = (status: string, paymentStatus: string, refundRequired: boolean, count: number) => ({
   status,
@@ -24,7 +33,7 @@ const groups = [
 ];
 
 /** Stand-in that returns the given rows and records every query. */
-function fakeDb(revenueRows: object[] = []) {
+function fakeDb(revenueRows: object[] = [], stock: object[] = [{ id: "p1", name: "Test", stockKg: "12.50" }]) {
   const calls: { name: string; args: any }[] = [];
   const answer = (name: string, result: (args: any) => unknown) => async (args: any) => {
     calls.push({ name, args });
@@ -36,7 +45,7 @@ function fakeDb(revenueRows: object[] = []) {
       findMany: answer("order.findMany", (args) => (args.select.orderNumber ? [] : revenueRows)),
       groupBy: answer("order.groupBy", () => groups),
     },
-    product: { findMany: answer("product.findMany", () => [{ id: "p1", name: "Test", stockKg: "12.50" }]) },
+    product: { findMany: answer("product.findMany", () => stock) },
     b2BInquiry: { count: answer("b2BInquiry.count", () => 2) },
     tourBooking: { count: answer("tourBooking.count", () => 4) },
   };
@@ -56,28 +65,31 @@ test("a day starts at midnight in India", async () => {
 test("today changes at midnight in India, not in UTC", async () => {
   const before = await loadDashboard(fakeDb().db, new Date("2026-12-21T18:29:59Z"));
   const after = await loadDashboard(fakeDb().db, new Date("2026-12-21T18:30:00Z"));
-  assert.equal(before.days[29].date, "2026-12-21");
-  assert.equal(after.days[29].date, "2026-12-22");
+  assert.equal(before.days[89].date, "2026-12-21");
+  assert.equal(after.days[89].date, "2026-12-22");
 });
 
-test("the 7 and 30 day windows include today", async () => {
+test("the 7, 30 and 90 day windows include today", async () => {
   const { db } = fakeDb([
     paid("2026-12-22T01:00:00Z", 1),
     paid("2026-12-15T18:30:00Z", 10), // first day of the 7
     paid("2026-12-15T18:29:00Z", 100),
     paid("2026-11-22T18:30:00Z", 1000), // first day of the 30
+    paid("2026-11-22T18:29:00Z", 10000),
+    paid("2026-09-23T18:30:00Z", 100000), // first day of the 90
   ]);
   const { revenue } = await loadDashboard(db, NOW);
   assert.deepEqual(revenue.today, { revenue: 1, orders: 1 });
-  assert.deepEqual(revenue.week, { revenue: 11, orders: 2 });
-  assert.deepEqual(revenue.month, { revenue: 1111, orders: 4 });
+  assert.deepEqual(revenue[7], { revenue: 11, orders: 2 });
+  assert.deepEqual(revenue[30], { revenue: 1111, orders: 4 });
+  assert.deepEqual(revenue[90], { revenue: 111111, orders: 6 });
 });
 
 test("days without orders are filled with zero", async () => {
   const { days } = await loadDashboard(fakeDb().db, NOW);
-  assert.equal(days.length, 30);
-  assert.equal(days[0].date, "2026-11-23");
-  assert.equal(days[29].date, "2026-12-22");
+  assert.equal(days.length, 90);
+  assert.equal(days[0].date, "2026-09-24");
+  assert.equal(days[89].date, "2026-12-22");
   assert.ok(days.every((day) => day.revenue === 0 && day.orders === 0));
 });
 
@@ -93,7 +105,7 @@ test("the queries leave out unpaid, cancelled and refunded orders", async () => 
   assert.deepEqual(revenue.args.where, {
     paymentStatus: "COMPLETED",
     status: { notIn: ["CANCELLED", "REFUNDED"] },
-    createdAt: { gte: new Date("2026-11-22T18:30:00Z"), lt: new Date("2026-12-22T18:30:00Z") },
+    createdAt: { gte: new Date("2026-09-23T18:30:00Z"), lt: new Date("2026-12-22T18:30:00Z") },
   });
   const [toShip, refunds] = calls.filter((call) => call.name === "order.findMany" && call.args.orderBy?.createdAt === "asc");
   assert.deepEqual(toShip.args.where, {
@@ -137,4 +149,84 @@ test("new enquiries and booked tours from today in India are counted", async () 
     status: "CONFIRMED",
     tourDate: { gte: new Date("2026-12-23T00:00:00Z") },
   });
+});
+
+test("top products are ranked by item value, with ties by name", async () => {
+  const { db } = fakeDb([
+    paid("2026-12-22T01:00:00Z", 999, [
+      // One order can hold the same product twice.
+      item("p2", "0.10", "0.10", "Beta"),
+      item("p2", "0.20", "0.20", "Beta"),
+      item("p1", "5.00", "0.30", "Alpha"),
+      item("p3", 10, 500, "Gamma"),
+    ]),
+  ]);
+  const { topProducts } = await loadDashboard(db, NOW);
+  assert.deepEqual(topProducts[7], {
+    products: [
+      { id: "p3", name: "Gamma", kg: 10, revenue: 500 },
+      { id: "p1", name: "Alpha", kg: 5, revenue: 0.3 },
+      { id: "p2", name: "Beta", kg: 0.3, revenue: 0.3 },
+    ],
+    otherProducts: 0,
+  });
+});
+
+test("only five products are listed, and each period has its own", async () => {
+  const many = [1, 2, 3, 4, 5, 6, 7].map((n) => item(`p${n}`, 5, n * 100));
+  const { db } = fakeDb([
+    paid("2026-12-22T01:00:00Z", 2800, many),
+    paid("2026-12-01T01:00:00Z", 5000, [item("older", 5, 5000)]),
+    paid("2026-10-01T01:00:00Z", 9000, [item("oldest", 10, 9000)]),
+  ]);
+  const { topProducts } = await loadDashboard(db, NOW);
+  const ids = (period: 7 | 30 | 90) => topProducts[period].products.map((product) => product.id);
+  assert.deepEqual(ids(7), ["p7", "p6", "p5", "p4", "p3"]);
+  assert.deepEqual(ids(30), ["older", "p7", "p6", "p5", "p4"]);
+  assert.deepEqual(ids(90), ["oldest", "older", "p7", "p6", "p5"]);
+  assert.equal(topProducts[7].otherProducts, 2);
+  assert.equal(topProducts[90].otherProducts, 4);
+});
+
+test("stock that cannot fill the smallest box is sold out", async () => {
+  const stock = ["0.00", "4.99", "5.00"].map((stockKg) => ({ id: stockKg, name: "Test", stockKg }));
+  const { lowStock } = await loadDashboard(fakeDb([], stock).db, NOW);
+  assert.deepEqual(lowStock.map((product) => product.soldOut), [true, true, false]);
+});
+
+test("weeks are counted back from today, so the first is shorter", async () => {
+  const { days } = await loadDashboard(
+    fakeDb([
+      paid("2026-09-24T01:00:00Z", "0.10"),
+      paid("2026-09-29T01:00:00Z", "0.20"), // last day of the first, six-day group
+      paid("2026-12-16T01:00:00Z", 5),
+      paid("2026-12-22T01:00:00Z", 7),
+    ]).db,
+    NOW
+  );
+  const weeks = weeklyBars(days);
+  assert.equal(weeks.length, 13);
+  assert.deepEqual(weeks[0], { key: "2026-09-24", label: weeks[0].label, revenue: 0.3, orders: 2 });
+  assert.match(weeks[0].label, /^24–29 Sept?$/);
+  assert.deepEqual(weeks[12], { key: "2026-12-16", label: "16–22 Dec", revenue: 12, orders: 2 });
+  assert.equal(weeks[10].label, "2–8 Dec");
+  assert.equal(weeks[9].label, "25 Nov – 1 Dec");
+});
+
+test("the chart tops out at a round number", () => {
+  const cases = [[0, 1], [0.3, 0.3], [1, 1], [7, 8], [101, 150], [1250.5, 1500], [99999, 100000], [123456, 150000], [87654321, 100000000]];
+  for (const [largest, top] of cases) assert.equal(axisMax(largest), top, String(largest));
+});
+
+test("axis amounts are short, the Indian way", () => {
+  assert.deepEqual([0, 500, 750, 5000, 75000, 120000, 1500000, 25000000].map(shortRupees), [
+    "₹0",
+    "₹500",
+    "₹750",
+    "₹5k",
+    "₹75k",
+    "₹1.2L",
+    "₹15L",
+    "₹2.5Cr",
+  ]);
 });
