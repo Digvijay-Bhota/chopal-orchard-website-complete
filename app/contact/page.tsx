@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
-import DraftPage from "@/components/DraftPage";
-import { whatsappLink } from "@/lib/site";
+import PolicyPage, { PolicySection } from "@/components/PolicyPage";
 
-export const metadata: Metadata = { title: "Contact Us (draft)", robots: { index: false } };
+export const metadata: Metadata = { title: "Contact Us" };
 
 export default function Page() {
   return (
-    <DraftPage title="Contact Us">
-      <p>Message us on <a className="underline" href={whatsappLink("Hi! I have a question.")}>WhatsApp</a>.</p>
-      <ul className="list-disc pl-6">
-        <li>Business name: [legal name]</li>
-        <li>Address: [full address], Chopal, Shimla, Himachal Pradesh</li>
-        <li>Phone: [phone number]</li>
-        <li>Email: [support email]</li>
-        <li>Hours: [days and times]</li>
-      </ul>
-    </DraftPage>
+    <PolicyPage title="Contact Us">
+      <PolicySection
+        heading="Reach us"
+        items={[
+          "WhatsApp is the quickest way, using the link below.",
+          "Location: Chopal, Shimla, Himachal Pradesh, India.",
+          "For an order, include your order number.",
+        ]}
+      />
+    </PolicyPage>
   );
 }
