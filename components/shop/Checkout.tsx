@@ -3,25 +3,17 @@
 import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MessageCircle } from "lucide-react";
+import Field from "@/components/Field";
 import { BOX_SIZES_KG, MAX_BOXES } from "@/lib/boxes";
+import {
+  CHECKOUT_FIELDS,
+  EMPTY_DETAILS,
+  validateDetails,
+  type DetailErrors,
+  type Details,
+} from "@/lib/checkoutFields";
 import { whatsappLink } from "@/lib/site";
 import { rupees, type Selection } from "./types";
-
-const inputClass = "input";
-
-const FIELDS = [
-  { name: "guestName", label: "Full name", type: "text", autoComplete: "name" },
-  { name: "guestEmail", label: "Email", type: "email", autoComplete: "email" },
-  { name: "guestPhone", label: "Phone", type: "tel", autoComplete: "tel" },
-  { name: "shippingAddress", label: "Address", type: "text", autoComplete: "street-address" },
-  { name: "shippingCity", label: "City", type: "text", autoComplete: "address-level2" },
-  { name: "shippingState", label: "State", type: "text", autoComplete: "address-level1" },
-  { name: "shippingPincode", label: "Pincode (6 digits)", type: "text", autoComplete: "postal-code" },
-] as const;
-
-type Details = Record<(typeof FIELDS)[number]["name"], string>;
-
-const EMPTY = Object.fromEntries(FIELDS.map((f) => [f.name, ""])) as Details;
 
 export default function Checkout({
   selection,
@@ -31,7 +23,8 @@ export default function Checkout({
   onChange: (selection: Selection) => void;
 }) {
   const router = useRouter();
-  const [details, setDetails] = useState<Details>(EMPTY);
+  const [details, setDetails] = useState<Details>(EMPTY_DETAILS);
+  const [errors, setErrors] = useState<DetailErrors>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   // Set once Razorpay reports success. Never cleared: paying again could charge twice.
@@ -76,6 +69,11 @@ export default function Checkout({
     event.preventDefault();
     if (confirming) return;
     setMessage("");
+
+    const found = validateDetails(details);
+    setErrors(found);
+    const firstBad = CHECKOUT_FIELDS.find((field) => found[field.name]);
+    if (firstBad) return document.getElementById(firstBad.name)?.focus();
 
     if (!(window as any).Razorpay) {
       setMessage("Payment is still loading. Please try again in a moment.");
@@ -133,99 +131,116 @@ export default function Checkout({
   }
 
   return (
-    <form
-      id="checkout"
-      onSubmit={pay}
-      className="mt-10 bg-white rounded-3xl border border-mist-200 p-6 md:p-8 scroll-mt-6"
-    >
-      <h3 className="font-serif text-2xl font-bold text-mist-900 mb-1">Your order</h3>
-      <p className="text-mist-700 mb-4">
-        {product.name}, {boxKg} kg box
-      </p>
-
-      <div className="flex flex-wrap items-end gap-4 mb-6">
-        <label className="text-sm font-semibold text-mist-700">
-          Box size
-          <select
-            value={boxKg}
-            onChange={(e) => onChange({ product, boxKg: Number(e.target.value), boxes: 1 })}
-            className={inputClass}
-          >
-            {BOX_SIZES_KG.filter((kg) => kg <= product.stockKg).map((kg) => (
-              <option key={kg} value={kg}>
-                {kg} kg
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm font-semibold text-mist-700">
-          Boxes
-          <select
-            value={boxes}
-            onChange={(e) => onChange({ product, boxKg, boxes: Number(e.target.value) })}
-            className={inputClass}
-          >
-            {Array.from({ length: maxBoxes }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="text-xl font-bold text-mist-900 pb-3">Total {rupees(total)}</p>
+    <form id="checkout" onSubmit={pay} noValidate className="mt-8 grid items-start gap-6 lg:grid-cols-5">
+      <div className="card lg:col-span-3">
+        <h3 className="text-2xl">Delivery details</h3>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {CHECKOUT_FIELDS.map((field) => (
+            <div key={field.name} className={field.name === "shippingAddress" ? "sm:col-span-2" : ""}>
+              <Field
+                id={field.name}
+                name={field.name}
+                label={field.label}
+                type={field.type}
+                autoComplete={field.autoComplete}
+                inputMode={field.name === "shippingPincode" ? "numeric" : undefined}
+                required
+                error={errors[field.name]}
+                value={details[field.name]}
+                onChange={(e) => {
+                  setDetails({ ...details, [field.name]: e.target.value });
+                  setErrors({ ...errors, [field.name]: undefined });
+                }}
+              />
+            </div>
+          ))}
+        </div>
       </div>
 
-      <h4 className="font-semibold text-mist-900 mb-3">Delivery details</h4>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {FIELDS.map((field) => (
-          <label key={field.name} className="block text-sm font-semibold text-mist-700">
-            {field.label}
-            <input
-              name={field.name}
-              type={field.type}
-              autoComplete={field.autoComplete}
-              required
-              pattern={field.name === "shippingPincode" ? "[0-9]{6}" : undefined}
-              inputMode={field.name === "shippingPincode" ? "numeric" : undefined}
-              value={details[field.name]}
-              onChange={(e) => setDetails({ ...details, [field.name]: e.target.value })}
-              className={inputClass}
-            />
+      <div className="card lg:col-span-2">
+        <h3 className="text-2xl">Order summary</h3>
+        <p className="mt-1 font-semibold">{product.name}</p>
+
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <label className="label">
+            Box size
+            <select
+              value={boxKg}
+              disabled={confirming}
+              onChange={(e) => onChange({ product, boxKg: Number(e.target.value), boxes: 1 })}
+              className="input mt-1.5"
+            >
+              {BOX_SIZES_KG.filter((kg) => kg <= product.stockKg).map((kg) => (
+                <option key={kg} value={kg}>
+                  {kg} kg
+                </option>
+              ))}
+            </select>
           </label>
-        ))}
-      </div>
+          <label className="label">
+            Boxes
+            <select
+              value={boxes}
+              disabled={confirming}
+              onChange={(e) => onChange({ product, boxKg, boxes: Number(e.target.value) })}
+              className="input mt-1.5"
+            >
+              {Array.from({ length: maxBoxes }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-      {message && (
-        <p role="alert" className="mt-4 rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800">
-          {message}
-        </p>
-      )}
+        <dl className="mt-2 space-y-2 text-sm" aria-live="polite">
+          <div className="flex justify-between">
+            <dt className="text-mist-600">
+              {quantityKg} kg at {rupees(product.pricePerKg)} per kg
+            </dt>
+            <dd>{rupees(total)}</dd>
+          </div>
+          <div className="flex justify-between border-t border-mist-200 pt-2 text-lg font-bold">
+            <dt>Total</dt>
+            <dd>{rupees(total)}</dd>
+          </div>
+        </dl>
+        <p className="mt-1 text-xs text-mist-600">Nothing extra is added to this total at checkout.</p>
 
-      <div className="mt-6 flex flex-col sm:flex-row gap-3">
+        {message && (
+          <p role="alert" className="notice-error mt-4">
+            {message}
+          </p>
+        )}
+        {Object.values(errors).some(Boolean) && (
+          <p role="alert" className="notice-error mt-4">
+            Please fix the fields marked above.
+          </p>
+        )}
+
         <button
           type="submit"
           disabled={busy || confirming || quantityKg > product.stockKg}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-ruby-700 hover:bg-ruby-600 text-white px-6 py-3 font-semibold disabled:opacity-50"
+          className="btn-primary mt-4 w-full"
         >
-          {(busy || (confirming && !message)) && <Loader2 className="w-4 h-4 animate-spin" />}
+          {(busy || (confirming && !message)) && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           {confirming ? "Confirming payment" : `Pay ${rupees(total)}`}
         </button>
         <a
-          href={whatsappLink(
-            `Hi! I want to order ${boxes} × ${boxKg} kg of ${product.name} apples.`
-          )}
+          href={whatsappLink(`Hi! I want to order ${boxes} × ${boxKg} kg of ${product.name} apples.`)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-700 text-emerald-800 px-6 py-3 font-semibold"
+          className="btn-whatsapp mt-3 w-full"
         >
-          <MessageCircle className="w-4 h-4" /> Order on WhatsApp
+          <MessageCircle className="h-4 w-4" aria-hidden /> Order on WhatsApp
         </a>
+        <p className="mt-3 text-xs text-mist-600">
+          See our <a className="underline" href="/shipping">shipping</a>,{" "}
+          <a className="underline" href="/refund">refund</a> and{" "}
+          <a className="underline" href="/terms">terms</a> pages.
+        </p>
       </div>
-      <p className="mt-3 text-xs text-mist-600">
-        See our <a className="underline" href="/shipping">shipping</a>,{" "}
-        <a className="underline" href="/refund">refund</a> and{" "}
-        <a className="underline" href="/terms">terms</a> pages.
-      </p>
     </form>
   );
 }
