@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
+import FormError from "@/components/FormError";
 import SentNotice from "@/components/SentNotice";
 import { useToday } from "@/components/useToday";
 import { TOUR_MAX_GUESTS, TOUR_PRICE_PER_GUEST, TOUR_SLOTS, VISIT_SLOT } from "@/lib/tour";
@@ -10,7 +11,8 @@ const EMPTY = { guestName: "", guestPhone: "", guestEmail: "", visitDate: "", to
 
 export default function EcoTourismBooking() {
   const [form, setForm] = useState(EMPTY);
-  const [guests, setGuests] = useState(2);
+  // Kept as typed: turning an empty box into 1 made "3" become "13".
+  const [guests, setGuests] = useState("2");
   const [loading, setLoading] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -29,7 +31,7 @@ export default function EcoTourismBooking() {
       const response = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, guestsCount: guests }),
+        body: JSON.stringify({ ...form, guestsCount: Number(guests) }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data) return setError(data?.error || "Could not send your request. Please try again.");
@@ -84,18 +86,19 @@ export default function EcoTourismBooking() {
                 type="number"
                 min={1}
                 max={TOUR_MAX_GUESTS}
+                required
                 value={guests}
-                onChange={(e) => setGuests(parseInt(e.target.value) || 1)}
+                onChange={(e) => setGuests(e.target.value)}
               />
             </div>
             <p className="text-sm" aria-live="polite">
-              Total for {guests}: <strong>₹{(TOUR_PRICE_PER_GUEST * guests).toLocaleString("en-IN")}</strong>
+              {Number(guests) >= 1 && (
+                <>
+                  Total for {guests}: <strong>₹{(TOUR_PRICE_PER_GUEST * Number(guests)).toLocaleString("en-IN")}</strong>
+                </>
+              )}
             </p>
-            {error && (
-              <p role="alert" className="notice-error">
-                {error}
-              </p>
-            )}
+            {error && <FormError message={error} ask="Hi! I need help requesting an orchard visit." />}
             <button type="submit" className="btn-primary w-full" disabled={loading}>
               {loading ? "Sending…" : "Request visit"}
             </button>

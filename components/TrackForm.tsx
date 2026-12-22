@@ -38,11 +38,15 @@ export default function TrackForm() {
     }
 
     setBusy(true);
+    // Only reads, so a stuck request can safely be dropped and tried again.
+    const abort = new AbortController();
+    const giveUp = window.setTimeout(() => abort.abort(), 20_000);
     try {
       const response = await fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderNumber, phone }),
+        signal: abort.signal,
       });
       const data = await response.json().catch(() => null);
       if (response.ok && data?.status) setResult(data);
@@ -50,6 +54,7 @@ export default function TrackForm() {
     } catch {
       setMessage("Could not reach the server. Check your connection and try again.");
     } finally {
+      window.clearTimeout(giveUp);
       setBusy(false);
     }
   }

@@ -19,7 +19,7 @@ export default async function ProductReviews({ productId, slug }: { productId: s
       </h2>
 
       {!loaded ? (
-        <p className="notice mt-3">Reviews could not be loaded.</p>
+        <p className="notice mt-3">Reviews could not be loaded. Reload the page to try again.</p>
       ) : loaded.count === 0 ? (
         <p className="mt-3 text-mist-700">No reviews yet.</p>
       ) : (

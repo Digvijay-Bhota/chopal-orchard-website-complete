@@ -83,7 +83,7 @@ export default function ReviewForm({ slug }: { slug: string }) {
           <p id="review-rating-label" className="label">
             Rating
           </p>
-          <div className="grid max-w-xs grid-cols-5 gap-2">
+          <div className="grid max-w-xs grid-cols-5 gap-1.5">
             {[1, 2, 3, 4, 5].map((value) => (
               <label
                 key={value}
