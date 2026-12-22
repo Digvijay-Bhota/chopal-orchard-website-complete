@@ -4,5 +4,6 @@
       "**": false,
       "main": true
     }
-  }
+  },
+  "regions": ["bom1"]
 }
