@@ -3,14 +3,14 @@ import { prisma } from "@/lib/prisma";
 import { allow, clientIp } from "@/lib/rateLimit";
 import { TourSlot } from "@prisma/client";
 import { z } from "zod";
-import { TOUR_PRICE_PER_GUEST } from "@/lib/tour";
+import { TOUR_MAX_GUESTS, TOUR_PRICE_PER_GUEST } from "@/lib/tour";
 
 const bookingSchema = z.object({
   guestName: z.string().min(2, "Name is required"),
   guestEmail: z.string().email("Invalid email address"),
   guestPhone: z.string().min(10, "Valid phone number is required"),
   visitDate: z.string().transform((str) => new Date(str)),
-  guestsCount: z.number().int().min(1, "At least 1 guest is required").max(20, "Maximum 20 guests per slot"),
+  guestsCount: z.number().int().min(1, "At least 1 guest is required").max(TOUR_MAX_GUESTS, `We can host up to ${TOUR_MAX_GUESTS} guests`),
   tourSlot: z.nativeEnum(TourSlot).default(TourSlot.MORNING_9AM),
   specialNotes: z.string().optional().nullable(),
 });

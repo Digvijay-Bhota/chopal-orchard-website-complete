@@ -12,6 +12,7 @@ interface Order {
   status: string;
   paymentStatus: string;
   total: string | number;
+  shippingCost?: string | number;
   shippingName: string;
   shippingAddress: string;
   shippingCity: string;
@@ -232,6 +233,12 @@ function Success() {
               <dd className="shrink-0">{Number(item.quantityKg)} kg</dd>
             </div>
           ))}
+          {Number(order.shippingCost) > 0 && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-mist-600">Delivery</dt>
+              <dd className="shrink-0">{money(order.shippingCost!)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-4 border-t border-mist-200 pt-2 text-base font-bold">
             <dt>Total</dt>
             <dd>{money(order.total)}</dd>

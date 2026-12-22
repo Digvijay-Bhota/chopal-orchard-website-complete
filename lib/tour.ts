@@ -1,10 +1,16 @@
 export const TOUR_PRICE_PER_GUEST = 500;
+/** Our home can look after this many visitors in a day. */
+export const TOUR_MAX_GUESTS = 10;
 
 export const TOUR_SLOTS: Record<string, string> = {
-  MORNING_9AM: "Morning, 9:00 AM",
+  // The stored name is older than the time we now offer.
+  MORNING_9AM: "10:00 AM to 3:00 PM",
   AFTERNOON_2PM: "Afternoon, 2:00 PM",
   SUNSET_5PM: "Sunset, 5:00 PM",
 };
+
+/** The one slot offered to visitors. The others only label older bookings. */
+export const VISIT_SLOT = "MORNING_9AM";
 
 export const TOUR_TYPES: Record<string, string> = {
   HARVEST_WALK: "Harvest walk",
