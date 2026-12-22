@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export type ListPage = { total: number; page: number; pageSize: number };
@@ -10,7 +10,6 @@ export type ListPage = { total: number; page: number; pageSize: number };
  * `search` is private text: with it, everything is sent as a JSON body and it never enters a URL.
  */
 export default function useAdminList<T extends ListPage>(path: string, api: string, failure: string, search?: string) {
-  const router = useRouter();
   const query = useSearchParams().toString();
   // What was loaded, and for which URL and search.
   const [loaded, setLoaded] = useState<{ query: string; search?: string; result?: T; error?: string } | null>(null);
@@ -46,8 +45,11 @@ export default function useAdminList<T extends ListPage>(path: string, api: stri
 
   const current = loaded?.query === query && loaded.search === search ? loaded : null;
 
+  // Only the address changes, which useSearchParams follows. router.push would also ask the server
+  // for this page again, and changes made while that is pending can be lost or reload the page.
   function goTo(nextQuery: string, scroll = false) {
-    router.push(nextQuery ? `${path}?${nextQuery}` : path, { scroll });
+    window.history.pushState(null, "", nextQuery ? `${path}?${nextQuery}` : path);
+    if (scroll) window.scrollTo(0, 0);
   }
 
   return {

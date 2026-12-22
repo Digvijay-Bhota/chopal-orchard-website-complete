@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   const structuredData = generateStructuredData();
 
   return (
-    <html lang="en-IN" className={`${inter.variable} ${playfair.variable}`}>
+    <html lang="en-IN" data-scroll-behavior="smooth" className={`${inter.variable} ${playfair.variable}`}>
       <body className="antialiased" suppressHydrationWarning>
         {/* JSON-LD structured data */}
         {structuredData.map((data, index) => (

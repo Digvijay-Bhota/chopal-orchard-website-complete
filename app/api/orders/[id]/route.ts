@@ -11,9 +11,9 @@ import {
 } from "@/lib/email";
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 // ==================================================
@@ -31,7 +31,7 @@ export async function GET(
   { params }: RouteContext
 ) {
   try {
-    const orderId = params.id;
+    const orderId = (await params).id;
 
     if (!orderId) {
       return NextResponse.json(
@@ -146,7 +146,7 @@ export async function PATCH(
       return authError;
     }
 
-    const orderId = params.id;
+    const orderId = (await params).id;
 
     if (!orderId) {
       return NextResponse.json(

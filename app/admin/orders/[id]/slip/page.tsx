@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 
 type Slip = {
   orderNumber: string;
@@ -138,14 +138,15 @@ function SlipContent({ order }: { order: Slip }) {
   );
 }
 
-export default function PackingSlipPage({ params }: { params: { id: string } }) {
+export default function PackingSlipPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const [order, setOrder] = useState<Slip | null>(null);
   const [error, setError] = useState("");
 
   async function load() {
     setError("");
     try {
-      const response = await fetch(`/api/admin/orders/${encodeURIComponent(params.id)}`, { cache: "no-store" });
+      const response = await fetch(`/api/admin/orders/${encodeURIComponent(id)}`, { cache: "no-store" });
       if (!response.ok) throw new Error(response.status === 404 ? "Order not found." : "Failed to load the order.");
       setOrder(await response.json());
     } catch (error) {

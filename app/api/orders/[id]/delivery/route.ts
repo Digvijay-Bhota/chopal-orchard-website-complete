@@ -3,9 +3,9 @@ import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 export async function PATCH(
@@ -16,7 +16,7 @@ export async function PATCH(
     const authError = await requireAdmin(request);
     if (authError) return authError;
 
-    const orderId = params.id;
+    const orderId = (await params).id;
 
     if (!orderId) {
       return NextResponse.json(
