@@ -5,6 +5,7 @@ import { HOLD_MINUTES, TX_OPTIONS, heldKg, lockProduct } from "@/lib/orders";
 import { allow, clientIp } from "@/lib/rateLimit";
 import { seasonState } from "@/lib/season";
 import { BOX_SIZES_KG, MAX_BOXES } from "@/lib/boxes";
+import { DELIVERY_AREAS, deliveryCharge } from "@/lib/delivery";
 
 // ==================================================
 // HELPERS
@@ -272,6 +273,15 @@ export async function POST(
     }
     const roundedQuantity = quantity;
 
+    // Worked out here from the pincode. NEVER trust a charge sent by the browser.
+    const shippingCost = deliveryCharge(shippingPincode, roundedQuantity);
+    if (shippingCost === null) {
+      return NextResponse.json(
+        { error: `We do not deliver to this pincode yet. We deliver to ${DELIVERY_AREAS}.` },
+        { status: 400 }
+      );
+    }
+
     const product =
       await prisma.product.findUnique(
         {
@@ -371,11 +381,11 @@ export async function POST(
       );
     }
 
-    const amountInPaise = Math.round(Math.round(unitPrice * 100) * roundedQuantity);
-    const subtotal = amountInPaise / 100;
-    const shippingCost = 0;
+    const applesInPaise = Math.round(Math.round(unitPrice * 100) * roundedQuantity);
+    const amountInPaise = applesInPaise + shippingCost * 100;
+    const subtotal = applesInPaise / 100;
     const tax = 0;
-    const total = subtotal;
+    const total = amountInPaise / 100;
 
     if (
       !Number.isSafeInteger(

@@ -1,7 +1,7 @@
 const STEPS = [
-  ["Choose a box", "5 kg or 10 kg. You see the price before you pay."],
+  ["Choose a box", "5 kg or 10 kg. Enter your pincode to see delivery and the total before you pay."],
   ["Pay online", "Payment is handled by Razorpay."],
-  ["We send it", "We prepare your box at the orchard and send it to your address."],
+  ["We send it", "We pack your box at our orchard and send it straight to your home."],
   ["Follow it", "Check your order with your order number and phone."],
 ];
 

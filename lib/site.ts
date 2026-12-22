@@ -1,6 +1,10 @@
 /** Shop contact details used across the site. */
 export const WHATSAPP_NUMBER = "917626998813";
 
+export const PHONE_DISPLAY = "+91 76269 98813";
+export const ORCHARD_ADDRESS =
+  "Village Pabas, Post Office Dewat, Tehsil Chopal, District Shimla, Himachal Pradesh 171211";
+
 export function whatsappLink(message: string) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
