@@ -4,40 +4,8 @@
 
 import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
+import { BUSINESS_TYPES, FREQUENCIES, PACKAGING, VARIETIES } from "@/lib/enquiry";
 import { whatsappLink } from "@/lib/site";
-
-const BUSINESS_TYPES = [
-  ["RETAIL_CHAIN", "Retail chain or supermarket"],
-  ["HOTEL_RESTAURANT", "Hotel, restaurant or café"],
-  ["EXPORTER", "Fruit exporter"],
-  ["PROCESSOR", "Food or juice processor"],
-  ["DISTRIBUTOR", "Distributor or wholesaler"],
-  ["ONLINE_STORE", "Online store"],
-  ["OTHER", "Other"],
-];
-
-const VARIETIES = [
-  ["ROYAL_DELICIOUS", "Royal Delicious"],
-  ["RED_DELICIOUS", "Red Delicious"],
-  ["GOLDEN_DELICIOUS", "Golden Delicious"],
-  ["DARK_BARON", "Dark Baron"],
-];
-
-const PACKAGING = [
-  ["CARTON_10KG", "Carton, 10 kg"],
-  ["CARTON_5KG", "Carton, 5 kg"],
-  ["CARTON_15KG", "Carton, 15 kg"],
-  ["WOODEN_CRATE_20KG", "Wooden crate, 20 kg"],
-  ["CUSTOM", "Something else"],
-];
-
-const FREQUENCIES = [
-  ["MONTHLY", "Monthly"],
-  ["WEEKLY", "Weekly"],
-  ["BIWEEKLY", "Every two weeks"],
-  ["QUARTERLY", "Every three months"],
-  ["ON_DEMAND", "When needed"],
-];
 
 function Select({ id, label, options, ...props }: { id: string; label: string; options: string[][] } & React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
@@ -135,7 +103,7 @@ export default function B2BInquiryForm() {
               <Field id="b2b-contactName" name="contactName" label="Your name" autoComplete="name" required minLength={2} />
               <Field id="b2b-email" name="email" type="email" label="Email" autoComplete="email" required />
               <Field id="b2b-phone" name="phone" type="tel" label="Phone" autoComplete="tel" required minLength={10} />
-              <Select id="b2b-businessType" name="businessType" label="Business type" options={BUSINESS_TYPES} />
+              <Select id="b2b-businessType" name="businessType" label="Business type" options={Object.entries(BUSINESS_TYPES)} />
               <Field id="b2b-annualVolumeKg" name="annualVolumeKg" type="number" label="Apples per year (kg)" inputMode="numeric" required min={1} />
               <Field id="b2b-deliveryCity" name="deliveryCity" label="Delivery city" required minLength={2} />
               <Field id="b2b-deliveryState" name="deliveryState" label="Delivery state" required minLength={2} />
@@ -145,7 +113,7 @@ export default function B2BInquiryForm() {
             <fieldset aria-describedby={varietyError ? "b2b-varieties-error" : undefined}>
               <legend className="label">Varieties</legend>
               <div className="flex flex-wrap gap-2">
-                {VARIETIES.map(([value, label]) => (
+                {Object.entries(VARIETIES).map(([value, label]) => (
                   <label key={value} className="flex min-h-12 items-center gap-2 rounded-xl border border-mist-300 px-4 text-sm">
                     <input type="checkbox" name="varieties" value={value} className="h-5 w-5 accent-ruby-700" />
                     {label}
@@ -166,8 +134,8 @@ export default function B2BInquiryForm() {
             >
               <summary className="cursor-pointer text-sm font-semibold">More details (optional)</summary>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <Select id="b2b-packagingType" name="packagingType" label="Packaging" options={PACKAGING} />
-                <Select id="b2b-deliveryFrequency" name="deliveryFrequency" label="How often" options={FREQUENCIES} />
+                <Select id="b2b-packagingType" name="packagingType" label="Packaging" options={Object.entries(PACKAGING)} />
+                <Select id="b2b-deliveryFrequency" name="deliveryFrequency" label="How often" options={Object.entries(FREQUENCIES)} />
                 <Field id="b2b-startDate" name="startDate" type="date" label="Start date" min={new Date().toISOString().split("T")[0]} />
                 <Field id="b2b-contractMonths" name="contractMonths" type="number" label="Months" min={1} max={36} />
                 <Field id="b2b-targetPrice" name="targetPrice" type="number" label="Target price per kg (₹)" min={0.01} step="0.01" />

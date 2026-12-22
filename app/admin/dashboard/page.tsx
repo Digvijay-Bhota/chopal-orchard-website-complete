@@ -41,8 +41,17 @@ function AttentionList({ title, count, href, children }: { title: string; count:
   );
 }
 
+function CountLink({ label, count, href }: { label: string; count: number; href: string }) {
+  if (count === 0) return null;
+  return (
+    <Link href={href} className="btn-outline mt-3 flex w-full justify-between rounded-xl px-4 text-left">
+      {label} <span className="badge">{count}</span>
+    </Link>
+  );
+}
+
 function Content({ data }: { data: Dashboard }) {
-  const { revenue, days, statuses, toShip, refunds, lowStock, lowStockKg, recent } = data;
+  const { revenue, days, statuses, toShip, refunds, newEnquiries, upcomingTours, lowStock, lowStockKg, recent } = data;
   const counted = statuses.filter((item) => item.count > 0);
   const tiles = [
     ["Today", revenue.today],
@@ -54,7 +63,7 @@ function Content({ data }: { data: Dashboard }) {
     <div className="mt-4 space-y-4">
       <section className="card" aria-labelledby="attention">
         <h2 id="attention" className="text-lg">Needs attention</h2>
-        {toShip.count + refunds.count === 0 ? (
+        {toShip.count + refunds.count + newEnquiries === 0 ? (
           <p className="notice-success mt-3">Nothing needs attention.</p>
         ) : (
           <>
@@ -70,6 +79,8 @@ function Content({ data }: { data: Dashboard }) {
             </AttentionList>
           </>
         )}
+        <CountLink label="New wholesale enquiries" count={newEnquiries} href="/admin/enquiries?status=NEW" />
+        <CountLink label="Upcoming booked tours" count={upcomingTours} href="/admin/bookings?status=CONFIRMED&when=upcoming" />
         <Link href="/admin/orders" className="btn-outline mt-3 w-full sm:w-auto">
           Go to orders
         </Link>

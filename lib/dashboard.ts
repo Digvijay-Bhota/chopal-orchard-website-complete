@@ -1,4 +1,10 @@
-import { OrderStatus, PaymentStatus, type PrismaClient } from "@prisma/client";
+import {
+  BookingStatus,
+  InquiryStatus,
+  OrderStatus,
+  PaymentStatus,
+  type PrismaClient,
+} from "@prisma/client";
 
 /** The default largest single order, so less than this cannot fill one. */
 export const LOW_STOCK_KG = 50;
@@ -44,7 +50,10 @@ function toRow(order: {
 }
 
 /** Everything the admin dashboard shows. Days are India days. */
-export async function loadDashboard(db: Pick<PrismaClient, "order" | "product">, now: Date) {
+export async function loadDashboard(
+  db: Pick<PrismaClient, "order" | "product" | "b2BInquiry" | "tourBooking">,
+  now: Date
+) {
   // Midnight UTC of today's India date, used to count calendar days.
   const today = Date.parse(indiaDate(now));
   const dates = Array.from({ length: 30 }, (_, i) => new Date(today - (29 - i) * DAY_MS).toISOString().slice(0, 10));
@@ -52,7 +61,18 @@ export async function loadDashboard(db: Pick<PrismaClient, "order" | "product">,
   const toRefund = { refundRequired: true };
   const oldest = { orderBy: { createdAt: "asc" as const }, take: 5 };
 
-  const [paid, statusGroups, toShipCount, toShipRows, refundCount, refundRows, lowStock, recent] = await Promise.all([
+  const [
+    paid,
+    statusGroups,
+    toShipCount,
+    toShipRows,
+    refundCount,
+    refundRows,
+    lowStock,
+    recent,
+    newEnquiries,
+    upcomingTours,
+  ] = await Promise.all([
     // There is no "paid at" column. Unpaid orders expire quickly, so the order date is close.
     db.order.findMany({
       where: {
@@ -80,6 +100,9 @@ export async function loadDashboard(db: Pick<PrismaClient, "order" | "product">,
       take: 5,
       select: { ...orderRow, paymentStatus: true },
     }),
+    db.b2BInquiry.count({ where: { status: InquiryStatus.NEW } }),
+    // Tour dates are stored as UTC midnight of the calendar day.
+    db.tourBooking.count({ where: { status: BookingStatus.CONFIRMED, tourDate: { gte: new Date(today) } } }),
   ]);
 
   // Money is added up in paise, so there is no decimal drift.
@@ -111,6 +134,8 @@ export async function loadDashboard(db: Pick<PrismaClient, "order" | "product">,
       count: refundCount,
       orders: refundRows.map((order) => ({ ...toRow(order), reason: order.refundReason })),
     },
+    newEnquiries,
+    upcomingTours,
     lowStockKg: LOW_STOCK_KG,
     lowStock: lowStock.map((product) => ({ id: product.id, name: product.name, stockKg: Number(product.stockKg) })),
     recent: recent.map((order) => ({ ...toRow(order), paymentStatus: order.paymentStatus })),

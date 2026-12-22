@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
-import { TOUR_PRICE_PER_GUEST } from "@/lib/tour";
+import { TOUR_PRICE_PER_GUEST, TOUR_SLOTS } from "@/lib/tour";
 
 const EMPTY = { guestName: "", guestPhone: "", guestEmail: "", visitDate: "", tourSlot: "MORNING_9AM" };
 
@@ -88,9 +88,11 @@ export default function EcoTourismBooking() {
                 Time
               </label>
               <select id="tour-slot" className="input" {...bind("tourSlot")}>
-                <option value="MORNING_9AM">Morning, 9:00 AM</option>
-                <option value="AFTERNOON_2PM">Afternoon, 2:00 PM</option>
-                <option value="SUNSET_5PM">Sunset, 5:00 PM</option>
+                {Object.entries(TOUR_SLOTS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </div>
             <p className="text-sm" aria-live="polite">

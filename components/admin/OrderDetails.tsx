@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import Field from "@/components/Field";
 import { rupees } from "@/lib/format";
+import { telHref, whatsappHref } from "@/lib/phone";
 import { OrderSummary, type Order } from "./OrderSummary";
 
 const deliveryFields = (order: Order) => ({
@@ -32,6 +33,7 @@ export default function OrderDetails({
   const [fields, setFields] = useState(() => deliveryFields(order));
   const [saving, setSaving] = useState(false);
   const phone = order.shippingPhone || order.guestPhone;
+  const whatsapp = phone && whatsappHref(phone, `Hello, this is Chopal Apple Orchard about your order ${order.orderNumber}.`);
   const money = (amount: string | number) => rupees(Number(amount));
 
   const bind = (name: keyof typeof fields) => ({
@@ -113,9 +115,16 @@ export default function OrderDetails({
         </address>
         {order.guestEmail && <p className="mt-2 break-all text-sm">{order.guestEmail}</p>}
         {phone && (
-          <a href={`tel:${phone}`} className="btn-outline mt-3 w-full">
-            Call {phone}
-          </a>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={telHref(phone)} className="btn-outline flex-1 px-4">
+              Call {phone}
+            </a>
+            {whatsapp && (
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn-whatsapp flex-1 px-4">
+                WhatsApp
+              </a>
+            )}
+          </div>
         )}
       </section>
 

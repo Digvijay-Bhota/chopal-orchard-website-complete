@@ -1,5 +1,6 @@
 import { rupees } from "@/lib/format";
 import { statusLabel } from "@/lib/orderStatus";
+import StatusPicker from "./StatusPicker";
 
 export type Order = {
   id: string;
@@ -95,26 +96,11 @@ export function StatusSelect({
   const statuses = availableStatuses(order);
   if (statuses.length === 0) return null;
   return (
-    <div className="mt-3">
-      <label htmlFor={`status-${order.id}`} className="label">
-        Update status
-      </label>
-      <select
-        id={`status-${order.id}`}
-        className="input"
-        value=""
-        disabled={busy}
-        onChange={(event) => {
-          if (event.target.value) onSelect(event.target.value);
-        }}
-      >
-        <option value="">{busy ? "Updating…" : "Select next status…"}</option>
-        {statuses.map((status) => (
-          <option key={status} value={status}>
-            {statusLabel(status)}
-          </option>
-        ))}
-      </select>
-    </div>
+    <StatusPicker
+      id={`status-${order.id}`}
+      options={statuses.map((status) => [status, statusLabel(status)])}
+      busy={busy}
+      onSelect={onSelect}
+    />
   );
 }

@@ -28,6 +28,12 @@ function statusFilter(status: string): Prisma.OrderWhereInput | null {
   throw new SearchError("Unknown status.");
 }
 
+export function parsePage(params: URLSearchParams) {
+  const page = (params.get("page") ?? "").trim() || "1";
+  if (!/^[1-9]\d{0,5}$/.test(page)) throw new SearchError("Unknown page.");
+  return Number(page);
+}
+
 /** Reads and checks the URL parameters of the order list. */
 export function parseOrderSearch(params: URLSearchParams) {
   const get = (name: string) => (params.get(name) ?? "").trim();
@@ -40,10 +46,7 @@ export function parseOrderSearch(params: URLSearchParams) {
   const createdAt =
     from || to ? { ...(from && { gte: from }), ...(to && { lt: new Date(to.getTime() + DAY_MS) }) } : null;
 
-  const page = get("page") || "1";
-  if (!/^[1-9]\d{0,5}$/.test(page)) throw new SearchError("Unknown page.");
-
-  return { q, status, createdAt, page: Number(page) };
+  return { q, status, createdAt, page: parsePage(params) };
 }
 
 export type OrderSearch = ReturnType<typeof parseOrderSearch>;

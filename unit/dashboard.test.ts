@@ -22,6 +22,8 @@ function fakeDb(revenueRows: object[] = []) {
       count: answer("order.count", () => 0),
     },
     product: { findMany: answer("product.findMany", () => [{ id: "p1", name: "Test", stockKg: "12.50" }]) },
+    b2BInquiry: { count: answer("b2BInquiry.count", () => 2) },
+    tourBooking: { count: answer("tourBooking.count", () => 4) },
   };
   return { db, calls };
 }
@@ -94,4 +96,17 @@ test("every status gets a count and stock is a number", async () => {
   assert.equal(data.statuses.find((item) => item.status === "PACKED")!.count, 3);
   assert.equal(data.statuses.find((item) => item.status === "SHIPPED")!.count, 0);
   assert.equal(data.lowStock[0].stockKg, 12.5);
+});
+
+test("new enquiries and booked tours from today in India are counted", async () => {
+  const { db, calls } = fakeDb();
+  // Already 23 December in India.
+  const data = await loadDashboard(db, new Date("2026-12-22T19:00:00Z"));
+  assert.equal(data.newEnquiries, 2);
+  assert.equal(data.upcomingTours, 4);
+  assert.deepEqual(calls.find((call) => call.name === "b2BInquiry.count")!.args.where, { status: "NEW" });
+  assert.deepEqual(calls.find((call) => call.name === "tourBooking.count")!.args.where, {
+    status: "CONFIRMED",
+    tourDate: { gte: new Date("2026-12-23T00:00:00Z") },
+  });
 });
