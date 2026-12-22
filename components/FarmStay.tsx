@@ -19,7 +19,7 @@ export default function FarmStay() {
         </p>
         <p className="mt-2 text-mist-700">
           Stays will be for orchard visitors in the fruit season, starting with apples from September to November.
-          Bookings are not open yet.
+          We suggest one night and two days, so you can pick fruit the next morning. Bookings are not open yet.
         </p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">
           {OPTIONS.map(([name, price, text]) => (

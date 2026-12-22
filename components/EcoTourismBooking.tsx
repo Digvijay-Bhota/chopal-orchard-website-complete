@@ -4,9 +4,9 @@ import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
 import SentNotice from "@/components/SentNotice";
 import { useToday } from "@/components/useToday";
-import { TOUR_MAX_GUESTS, TOUR_PRICE_PER_GUEST, TOUR_SLOTS } from "@/lib/tour";
+import { TOUR_MAX_GUESTS, TOUR_PRICE_PER_GUEST, TOUR_SLOTS, VISIT_SLOT } from "@/lib/tour";
 
-const EMPTY = { guestName: "", guestPhone: "", guestEmail: "", visitDate: "", tourSlot: "MORNING_9AM" };
+const EMPTY = { guestName: "", guestPhone: "", guestEmail: "", visitDate: "", tourSlot: VISIT_SLOT };
 
 export default function EcoTourismBooking() {
   const [form, setForm] = useState(EMPTY);
@@ -50,6 +50,7 @@ export default function EcoTourismBooking() {
           <p className="lead">
             Walk through our orchard and village in Chopal, and pick apples by hand in harvest season. A welcome tea is free.
           </p>
+          <p className="mt-2 text-mist-700">Visits run from {TOUR_SLOTS[VISIT_SLOT]}. Lunch is extra.</p>
           <p className="mt-4 text-lg font-bold">₹{TOUR_PRICE_PER_GUEST} per guest</p>
           <p className="text-sm text-mist-700">
             We host up to {TOUR_MAX_GUESTS} visitors a day. You do not pay online when you request a visit.
@@ -86,18 +87,6 @@ export default function EcoTourismBooking() {
                 value={guests}
                 onChange={(e) => setGuests(parseInt(e.target.value) || 1)}
               />
-            </div>
-            <div>
-              <label htmlFor="tour-slot" className="label">
-                Time
-              </label>
-              <select id="tour-slot" className="input" {...bind("tourSlot")}>
-                {Object.entries(TOUR_SLOTS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
             </div>
             <p className="text-sm" aria-live="polite">
               Total for {guests}: <strong>₹{(TOUR_PRICE_PER_GUEST * guests).toLocaleString("en-IN")}</strong>
