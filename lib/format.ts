@@ -26,3 +26,7 @@ export const indiaTime = (iso: string) =>
     minute: "2-digit",
     timeZone: "Asia/Kolkata",
   });
+
+/** The India date of a moment, such as "22 Dec 2026". */
+export const indiaDay = (at: Date | string) =>
+  new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });

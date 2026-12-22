@@ -14,7 +14,7 @@ Next.js on Vercel
   ├─ API route handlers (app/api)
   └─ Proxy (admin-only /admin pages)
         │
-  ├─ PostgreSQL via Prisma ── products, batches, orders, bookings, enquiries, users
+  ├─ PostgreSQL via Prisma ── products, batches, orders, bookings, enquiries, reviews, users
   ├─ Razorpay ─────────────── payments and webhook
   ├─ Resend ───────────────── order emails
   ├─ Upstash Redis ────────── rate limiting (optional)
@@ -63,6 +63,20 @@ Admin APIs also check for a signed-in administrator on the server.
 2. POST /api/b2b or /api/bookings validates it and saves it
 3. Admin lists, filters and updates it, and calls or messages the person
    (nothing is sent or charged automatically)
+```
+
+---
+
+## Data Flow: Customer Reviews
+
+```
+1. On a product page the buyer gives a rating, the text, and the order number
+   and phone used for the order
+2. POST /api/reviews checks that the order is paid, not cancelled or refunded,
+   and holds that apple. The review is saved as verified and not on the site.
+   Its id is made from the order and product, so each pair gets one review
+3. Admin approves, hides or deletes it at /admin/reviews
+4. The product page shows approved reviews only, with no name or order details
 ```
 
 ---
