@@ -4,6 +4,7 @@ import AppleShowcase from "@/components/AppleShowcase";
 import HowItWorks from "@/components/HowItWorks";
 import Orchard from "@/components/Orchard";
 import EcoTourismBooking from "@/components/EcoTourismBooking";
+import FarmStay from "@/components/FarmStay";
 import B2BInquiryForm from "@/components/B2BInquiryForm";
 import { SITE_URL } from "@/lib/site";
 
@@ -17,6 +18,7 @@ export default function Home() {
       <HowItWorks />
       <Orchard />
       <EcoTourismBooking />
+      <FarmStay />
       <B2BInquiryForm />
     </main>
   );
