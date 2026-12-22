@@ -14,6 +14,8 @@ export default withAuth(
     return NextResponse.next();
   },
   {
+    // The sign-in page itself is skipped, so refusing a non-admin cannot loop.
+    pages: { signIn: "/admin/login" },
     callbacks: {
       authorized: ({ token }) => !!token,
     },
@@ -21,9 +23,6 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: [
-    "/admin/dashboard/:path*",
-    "/admin/products/:path*",
-    "/admin/orders/:path*",
-  ],
+  // Every admin page, so new ones are protected automatically.
+  matcher: ["/admin/:path*"],
 };

@@ -1,13 +1,7 @@
-import { test, expect, BrowserContext, Page } from "@playwright/test";
-import { encode } from "next-auth/jwt";
-import { E2E_SECRET } from "../playwright.config";
+import { test, expect, Page } from "@playwright/test";
+import { signInAs } from "./helpers";
 
 // The admin pages are real; their APIs are stubbed, so no database is needed.
-
-async function signInAsAdmin(context: BrowserContext) {
-  const value = await encode({ token: { role: "ADMIN" }, secret: E2E_SECRET });
-  await context.addCookies([{ name: "next-auth.session-token", value, url: "http://localhost:3123" }]);
-}
 
 const product = (id: string, name: string, stockKg: number) => ({
   id,
@@ -44,7 +38,7 @@ const editButton = (page: Page, name: string) =>
   page.locator("article", { hasText: name }).getByRole("button", { name: "Edit" });
 
 test("saving a product sends stock only when it was changed", async ({ page, context }) => {
-  await signInAsAdmin(context);
+  await signInAs(context);
   const saved = await stubProducts(page);
   await page.goto("/admin/products");
 
@@ -64,7 +58,7 @@ test("saving a product sends stock only when it was changed", async ({ page, con
 });
 
 test("switching products reloads the edit form", async ({ page, context }) => {
-  await signInAsAdmin(context);
+  await signInAs(context);
   await stubProducts(page);
   await page.goto("/admin/products");
 
@@ -74,7 +68,7 @@ test("switching products reloads the edit form", async ({ page, context }) => {
 });
 
 test("orders can be opened and closed", async ({ page, context }) => {
-  await signInAsAdmin(context);
+  await signInAs(context);
   await page.route("**/api/orders", (route) => route.fulfill({ json: [order] }));
   await page.goto("/admin/orders");
 
