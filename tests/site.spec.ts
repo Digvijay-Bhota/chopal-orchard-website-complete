@@ -1,0 +1,59 @@
+import { test, expect } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/products", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/weather", (route) => route.fulfill({ status: 503, json: {} }));
+});
+
+test("every public page has its own title and fits the screen", async ({ page }) => {
+  const titles = new Set<string>();
+  for (const path of ["/", "/track", "/contact", "/shipping", "/refund", "/privacy", "/terms"]) {
+    await page.goto(path);
+    titles.add(await page.title());
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+  }
+  expect(titles.size).toBe(7);
+});
+
+test("home sections are in order", async ({ page }) => {
+  await page.goto("/");
+  const ids = await page.locator("main > section[id]").evaluateAll((nodes) => nodes.map((n) => n.id));
+  expect(ids).toEqual(["our-apples", "how-it-works", "orchard", "visit-us", "b2b"]);
+});
+
+test("the phone menu opens, closes with Escape and follows links", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "the menu button is for small screens");
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Menu" });
+
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+
+  await button.click();
+  await page.locator("#site-menu").getByRole("link", { name: "Track my order" }).click();
+  await expect(page).toHaveURL(/\/track$/);
+  await expect(page.locator("#site-menu")).toHaveCount(0);
+});
+
+test("an empty shop says so", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("No apples are listed right now.")).toBeVisible();
+});
+
+test("a failed product load can be retried", async ({ page }) => {
+  let fail = true;
+  await page.route("**/api/products", (route) =>
+    route.fulfill(fail ? { status: 500, json: {} } : { json: [] })
+  );
+  await page.goto("/");
+  await expect(page.getByText("We could not load our apples.")).toBeVisible();
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("No apples are listed right now.")).toBeVisible();
+});

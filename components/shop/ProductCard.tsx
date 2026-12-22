@@ -2,6 +2,7 @@
 
 import { MessageCircle } from "lucide-react";
 import { BOX_SIZES_KG } from "@/lib/boxes";
+import { sizedImage } from "@/lib/image";
 import { whatsappLink } from "@/lib/site";
 import { day, orderStatus, rupees, type Product } from "./types";
 
@@ -19,7 +20,17 @@ export default function ProductCard({
   return (
     <article className={`card overflow-hidden !p-0 ${selected ? "ring-2 ring-ruby-700" : ""}`}>
       {product.images[0] ? (
-        <img src={product.images[0]} alt={product.name} className="aspect-[4/3] w-full object-cover" />
+        <img
+          src={sizedImage(product.images[0], 800)}
+          srcSet={`${sizedImage(product.images[0], 400)} 400w, ${sizedImage(product.images[0], 800)} 800w`}
+          sizes="(min-width: 768px) 480px, 100vw"
+          width={800}
+          height={600}
+          loading="lazy"
+          decoding="async"
+          alt={product.name}
+          className="aspect-[4/3] h-auto w-full object-cover"
+        />
       ) : (
         <div className="flex aspect-[4/3] items-center justify-center bg-mist-100 text-sm text-mist-600">
           Photo coming soon

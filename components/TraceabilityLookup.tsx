@@ -3,6 +3,7 @@
 /** Batch lookup, backed by `/api/traceability`. */
 
 import { FormEvent, useState } from "react";
+import { sizedImage } from "@/lib/image";
 
 interface Batch {
   batchCode: string;
@@ -92,7 +93,7 @@ export default function TraceabilityLookup() {
           {batch.farmerNotes && <p className="notice mt-3">{batch.farmerNotes}</p>}
           {batch.images?.[0] && (
             <img
-              src={batch.images[0]}
+              src={sizedImage(batch.images[0], 800)}
               alt={`Photo of batch ${batch.batchCode}`}
               loading="lazy"
               decoding="async"

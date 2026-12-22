@@ -12,7 +12,7 @@ export default defineConfig({
   use: { baseURL: "http://localhost:3123", trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "phone", use: { ...devices["Pixel 5"] } },
+    { name: "phone", use: { ...devices["Pixel 5"], viewport: { width: 360, height: 740 } } },
   ],
   webServer: {
     command: "npm run start -- -p 3123",

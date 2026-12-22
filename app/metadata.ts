@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * Site metadata. Only facts that are known to be true belong here: no prices,
@@ -9,13 +10,9 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafaf9" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c0a09" },
-  ],
+  themeColor: "#0a2217",
 };
 
-const SITE_URL = "https://chopalorchard.com";
 const DESCRIPTION = "Apples from our orchard in Chopal, Shimla, Himachal Pradesh.";
 
 export const metadata: Metadata = {
@@ -28,16 +25,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: SITE_URL,
     siteName: "Chopal Apple Orchard",
     title: "Chopal Apple Orchard",
     description: DESCRIPTION,
   },
-  alternates: { canonical: SITE_URL },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Chopal Orchard",
   },
 };
