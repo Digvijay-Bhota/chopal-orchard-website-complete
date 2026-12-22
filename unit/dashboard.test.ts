@@ -48,6 +48,7 @@ function fakeDb(revenueRows: object[] = [], stock: object[] = [{ id: "p1", name:
     product: { findMany: answer("product.findMany", () => stock) },
     b2BInquiry: { count: answer("b2BInquiry.count", () => 2) },
     tourBooking: { count: answer("tourBooking.count", () => 4) },
+    notificationLog: { count: answer("notificationLog.count", () => 3) },
   };
   return { db, calls };
 }
@@ -135,7 +136,7 @@ test("orders to ship and to refund are counted from the same single query", asyn
     ["status", "paymentStatus", "refundRequired"],
   ]);
   // Each query can cost a trip to the database, so adding one should be a decision.
-  assert.equal(calls.length, 8);
+  assert.equal(calls.length, 9);
 });
 
 test("new enquiries and booked tours from today in India are counted", async () => {
@@ -148,6 +149,15 @@ test("new enquiries and booked tours from today in India are counted", async () 
   assert.deepEqual(calls.find((call) => call.name === "tourBooking.count")!.args.where, {
     status: "CONFIRMED",
     tourDate: { gte: new Date("2026-12-23T00:00:00Z") },
+  });
+});
+
+test("failed emails and ones cut off over 10 minutes ago are counted", async () => {
+  const { db, calls } = fakeDb();
+  assert.equal((await loadDashboard(db, NOW)).failedEmails, 3);
+  assert.deepEqual(calls.find((call) => call.name === "notificationLog.count")!.args.where, {
+    type: "EMAIL",
+    OR: [{ status: "FAILED" }, { status: "PENDING", error: { lt: "attempt 2026-12-22T09:50:00.000Z" } }],
   });
 });
 

@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // Run `npm run build` first, then `npm run test:e2e`.
@@ -7,6 +9,8 @@ export const E2E_SECRET = "fake-secret-for-browser-tests-only";
 export const E2E_ADMIN_PASSWORD = "made-up-password-for-tests";
 export const E2E_RAZORPAY_SECRET = "fake-razorpay-secret";
 export const E2E_WEBHOOK_SECRET = "fake-webhook-secret";
+/** Where the fake Resend writes each email it is given. */
+export const E2E_OUTBOX = join(tmpdir(), "chopal-e2e-outbox.jsonl");
 export default defineConfig({
   testDir: "./tests",
   forbidOnly: !!process.env.CI,
@@ -37,7 +41,12 @@ export default defineConfig({
       RAZORPAY_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
       DATABASE_URL: "postgresql://fake:fake@127.0.0.1:1/fake",
       DIRECT_URL: "postgresql://fake:fake@127.0.0.1:1/fake",
-      RESEND_API_KEY: "",
+      // Emails are answered by fake-network.cjs.
+      RESEND_API_KEY: "re_fake_for_browser_tests",
+      RESEND_BASE_URL: "",
+      EMAIL_FROM: "Sample Shop <shop@example.test>",
+      OWNER_ALERT_EMAIL: "owner@example.test",
+      E2E_OUTBOX,
       SENDGRID_API_KEY: "",
       TWILIO_ACCOUNT_SID: "",
       TWILIO_AUTH_TOKEN: "",

@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import crypto from "crypto";
 import Razorpay from "razorpay";
 import { prisma } from "@/lib/prisma";
 import { finalizePaidOrder } from "@/lib/orders";
-import { sendOrderConfirmationEmail } from "@/lib/email";
+import { emailAfterPayment } from "@/lib/emailEvents";
 
 // Prevents Next.js from evaluating this route statically
 // during `next build`.
@@ -536,6 +536,9 @@ export async function POST(
 
     const result = await finalizePaidOrder(prisma, order.id, serverOrderId, paymentId);
 
+    // Sent after the answer, so an email can neither delay nor fail a payment.
+    after(() => emailAfterPayment(prisma, result, paymentId));
+
     if (result.outcome === "duplicate_payment") {
       return NextResponse.json(
         {
@@ -557,42 +560,8 @@ export async function POST(
       );
     }
 
-    if (
-      result.outcome === "paid"
-    ) {
-      const completedOrder =
-        result.order;
-
-      if (
-        completedOrder.guestEmail
-      ) {
-        await sendOrderConfirmationEmail(
-          {
-            toEmail:
-              completedOrder.guestEmail,
-
-            customerName:
-              completedOrder.guestName ||
-              "Valued Customer",
-
-            orderNumber:
-              completedOrder.orderNumber,
-
-            amountPaid:
-              Number(
-                completedOrder.total
-              ),
-          }
-        );
-      } else {
-        console.warn(
-          `[EMAIL_WARN] No customer email for order ${completedOrder.orderNumber}`
-        );
-      }
-    }
-
     // --------------------------------------------------
-    // 16. Success response
+    // 15. Success response
     // --------------------------------------------------
 
     return NextResponse.json({

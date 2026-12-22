@@ -1,39 +1,12 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { test, expect, APIRequestContext, Page } from "@playwright/test";
 import { E2E_RAZORPAY_SECRET, E2E_WEBHOOK_SECRET } from "../playwright.config";
+import { captured, sign, verify, webhook } from "./helpers";
 
 // The real payment routes, with made-up secrets, orders and Razorpay answers (see the fake-*.cjs files).
 
-const sign = (text: string, secret: string) => createHmac("sha256", secret).update(text).digest("hex");
-
 /** A new made-up order: 5 kg for ₹600, of an apple with 10 kg in stock. */
 const newKey = () => randomUUID().slice(0, 13);
-
-const captured = (key: string, amount = 60000) =>
-  JSON.stringify({
-    event: "payment.captured",
-    payload: {
-      payment: {
-        entity: { id: `pay_captured_${key}`, order_id: `order_fake_${key}`, status: "captured", amount, currency: "INR" },
-      },
-    },
-  });
-
-function webhook(request: APIRequestContext, body: string, signature = sign(body, E2E_WEBHOOK_SECRET)) {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (signature) headers["x-razorpay-signature"] = signature;
-  return request.post("/api/payment/webhook", { headers, data: Buffer.from(body) });
-}
-
-function verify(request: APIRequestContext, key: string, paymentId: string, signature?: string) {
-  return request.post("/api/payment/verify", {
-    data: {
-      razorpay_order_id: `order_fake_${key}`,
-      razorpay_payment_id: paymentId,
-      razorpay_signature: signature ?? sign(`order_fake_${key}|${paymentId}`, E2E_RAZORPAY_SECRET),
-    },
-  });
-}
 
 const order = async (request: APIRequestContext, key: string) =>
   (await (await request.get(`/api/orders/pay-${key}`)).json()).order;

@@ -42,6 +42,7 @@ const data = {
   refunds: { count: 0, orders: [] as object[] },
   newEnquiries: 2,
   upcomingTours: 1,
+  failedEmails: 3,
   lowStockKg: 50,
   lowStock: [
     { id: "p0", name: "Empty Apple", stockKg: 2, soldOut: true },
@@ -79,6 +80,10 @@ test("the dashboard recovers from an error and fits the screen", async ({ page, 
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Paid, not shipped/ })).toBeVisible();
 
+  await expect(page.getByRole("link", { name: "Emails that failed or need checking 3" })).toHaveAttribute(
+    "href",
+    "/admin/emails"
+  );
   await expect(page.getByRole("link", { name: "New wholesale enquiries 2" })).toHaveAttribute(
     "href",
     "/admin/enquiries?status=NEW"
@@ -98,11 +103,12 @@ test("the dashboard recovers from an error and fits the screen", async ({ page, 
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("upcoming tours alone are not a problem, new enquiries are", async ({ page, context }) => {
+test("upcoming tours alone are not a problem, new enquiries and failed emails are", async ({ page, context }) => {
   await signInAs(context);
   let newEnquiries = 0;
+  let failedEmails = 0;
   await page.route("**/api/admin/dashboard", (route) =>
-    route.fulfill({ json: { ...data, toShip: { count: 0, orders: [] }, newEnquiries } })
+    route.fulfill({ json: { ...data, toShip: { count: 0, orders: [] }, newEnquiries, failedEmails } })
   );
   await page.goto("/admin/dashboard");
   await expect(page.getByText("Nothing needs attention.")).toBeVisible();
@@ -111,6 +117,12 @@ test("upcoming tours alone are not a problem, new enquiries are", async ({ page,
   newEnquiries = 1;
   await page.reload();
   await expect(page.getByRole("link", { name: "New wholesale enquiries 1" })).toBeVisible();
+  await expect(page.getByText("Nothing needs attention.")).toBeHidden();
+
+  newEnquiries = 0;
+  failedEmails = 1;
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Emails that failed or need checking 1" })).toBeVisible();
   await expect(page.getByText("Nothing needs attention.")).toBeHidden();
 });
 
@@ -238,6 +250,7 @@ test("nothing sold, nothing low and nothing to do each say so", async ({ page, c
     topProducts: { 7: noProducts, 30: noProducts, 90: noProducts },
     toShip: { count: 0, orders: [] },
     newEnquiries: 0,
+    failedEmails: 0,
     lowStock: [],
   }));
   await expect(page.getByText("Nothing needs attention.")).toBeVisible();
@@ -254,6 +267,7 @@ test("a shop without orders gets one message", async ({ page, context }) => {
     toShip: { count: 0, orders: [] },
     newEnquiries: 0,
     upcomingTours: 0,
+    failedEmails: 0,
     lowStock: [],
     recent: [],
   }));

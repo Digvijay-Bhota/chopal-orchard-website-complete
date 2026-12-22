@@ -61,8 +61,8 @@ const MESSAGES: Record<string, string> = {
   specialNotes: "Keep the note under 1,000 characters.",
 };
 
-/** The UTC midnight a visit date is stored as, or null if it is not a real YYYY-MM-DD date. */
-function visitDay(value: string) {
+/** The UTC midnight a calendar date is stored as, or null if it is not a real YYYY-MM-DD date. */
+export function visitDay(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const day = new Date(`${value}T00:00:00Z`);
   // Writing it back catches days like 30 February, which would roll into March.
@@ -95,7 +95,7 @@ async function saveVisit(db: Pick<PrismaClient, "$transaction">, visit: Exclude<
       return await db.$transaction(async (tx) => {
         const left = await placesLeft(tx, tourDate);
         if (guestsCount > left) return { full: fullMessage(left) };
-        await tx.tourBooking.create({
+        const { id } = await tx.tourBooking.create({
           data: {
             bookingNumber,
             guestName,
@@ -109,7 +109,7 @@ async function saveVisit(db: Pick<PrismaClient, "$transaction">, visit: Exclude<
           },
           select: { id: true },
         });
-        return { bookingNumber };
+        return { id, bookingNumber };
       }, TX_OPTIONS);
     } catch (error) {
       // The only unique value that can clash is the number. The whole transaction has to start again.
@@ -118,7 +118,13 @@ async function saveVisit(db: Pick<PrismaClient, "$transaction">, visit: Exclude<
   }
 }
 
-export async function submitVisit(db: Pick<PrismaClient, "$transaction">, request: Request, now = new Date()) {
+/** `onSaved` gets the id of a saved booking, so the route can tell the owner. */
+export async function submitVisit(
+  db: Pick<PrismaClient, "$transaction">,
+  request: Request,
+  now = new Date(),
+  onSaved: (id: string) => void = () => {}
+) {
   if (!(await allow(`booking:${clientIp(request)}`, 5, 10 * 60))) {
     return privateReply({ error: "Too many requests. Please wait a few minutes and try again." }, 429);
   }
@@ -128,7 +134,9 @@ export async function submitVisit(db: Pick<PrismaClient, "$transaction">, reques
 
   try {
     const saved = await saveVisit(db, visit);
-    return "full" in saved ? privateReply({ error: saved.full }, 409) : privateReply(saved, 201);
+    if ("full" in saved) return privateReply({ error: saved.full }, 409);
+    onSaved(saved.id);
+    return privateReply({ bookingNumber: saved.bookingNumber }, 201);
   } catch (error) {
     // Only the kind of error: a database message can repeat the visitor's details.
     const { name, code } = (error ?? {}) as { name?: string; code?: string };

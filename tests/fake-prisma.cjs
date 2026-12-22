@@ -99,11 +99,16 @@ function addOrder(razorpayOrderId) {
     currency: "INR",
     guestName: "Test Buyer",
     guestEmail: "buyer@example.test",
+    shippingName: "Test Buyer",
     shippingPhone: "9000000000",
+    shippingAddress: "1 Test Road",
+    shippingCity: "Testville",
+    shippingState: "Test State",
+    shippingPincode: "110001",
     holdExpiresAt: new Date(Date.now() + 15 * 60_000),
     refundRequired: false,
     refundReason: null,
-    items: [{ productId: id, quantityKg: 5 }],
+    items: [{ productId: id, quantityKg: 5, product: { name: "Sample Apple Ordered" } }],
   });
 }
 
@@ -196,7 +201,98 @@ function bookingsIn(locks) {
   };
 }
 
+// The email log. Its id is the primary key, which is what stops an email going twice.
+const emails = new Map();
+
+const matchesEmail = (row, where) =>
+  Object.entries(where).every(([key, value]) => {
+    if (key === "OR") return value.some((one) => matchesEmail(row, one));
+    if (value !== null && typeof value === "object") {
+      if (!only(value, ["lt"])) throw unsupported(where);
+      return row[key] !== null && row[key] < value.lt;
+    }
+    if (!["id", "type", "status", "error"].includes(key)) throw unsupported(where);
+    return row[key] === value;
+  });
+
+const notificationLog = {
+  async create(args) {
+    const { data, select } = args;
+    const fields = ["id", "type", "recipient", "subject", "body", "status", "error"];
+    if (!only(args, ["data", "select"]) || !only(data, fields) || !data.id || !select) throw unsupported(args);
+    if (emails.has(data.id)) throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+    const row = { sentAt: null, createdAt: new Date(), ...data };
+    emails.set(row.id, row);
+    return pick(row, select);
+  },
+  async updateMany(args) {
+    const { where, data } = args;
+    if (!only(args, ["where", "data"]) || !only(data, ["status", "error", "sentAt", "recipient"]) || !where.id) {
+      throw unsupported(args);
+    }
+    const row = emails.get(where.id);
+    if (!row || !matchesEmail(row, where)) return { count: 0 };
+    Object.assign(row, data);
+    return { count: 1 };
+  },
+  async findUnique(args) {
+    const { where, select } = args;
+    if (!only(args, ["where", "select"]) || !only(where, ["id"]) || !select) throw unsupported(args);
+    const row = emails.get(where.id);
+    return row ? pick(row, select) : null;
+  },
+  async count(args) {
+    if (!only(args, ["where"])) throw unsupported(args);
+    return [...emails.values()].filter((row) => matchesEmail(row, args.where)).length;
+  },
+  async findMany(args) {
+    const { where, select, skip = 0, take } = args;
+    if (!only(args, ["where", "orderBy", "skip", "take", "select"]) || !select) throw unsupported(args);
+    return [...emails.values()]
+      .filter((row) => matchesEmail(row, where))
+      .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id))
+      .slice(skip, skip + take)
+      .map((row) => pick(row, select));
+  },
+};
+
+// Wholesale enquiries.
+const enquiries = [];
+const b2BInquiry = {
+  async create(args) {
+    const { data, select } = args;
+    const fields = [
+      "inquiryNumber", "companyName", "contactName", "email", "phone", "designation", "businessType",
+      "annualVolumeKg", "targetPrice", "varieties", "deliveryCity", "deliveryState", "deliveryPincode",
+      "packagingType", "deliveryFrequency", "startDate", "contractMonths", "specialRequirements",
+    ];
+    if (!only(args, ["data", "select"]) || !only(data, fields) || !select) throw unsupported(args);
+    if (enquiries.some((item) => item.inquiryNumber === data.inquiryNumber)) {
+      throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+    }
+    const enquiry = { id: `enquiry-${enquiries.length + 1}`, ...data };
+    enquiries.push(enquiry);
+    return pick(enquiry, select);
+  },
+  async findUnique(args) {
+    const { where, select } = args;
+    if (!only(args, ["where", "select"]) || !only(where, ["id"]) || !select) throw unsupported(args);
+    const enquiry = enquiries.find((item) => item.id === where.id);
+    return enquiry ? pick(enquiry, select) : null;
+  },
+};
+
 client.PrismaClient = class FakePrismaClient {
+  notificationLog = notificationLog;
+  b2BInquiry = b2BInquiry;
+  tourBooking = {
+    async findUnique(args) {
+      const { where, select } = args;
+      if (!only(args, ["where", "select"]) || !only(where, ["id"]) || !select) throw unsupported(args);
+      const booking = bookings.find((item) => item.id === where.id);
+      return booking ? pick(booking, select) : null;
+    },
+  };
   async $transaction(work) {
     const locks = new Set();
     const releases = [];
@@ -249,9 +345,15 @@ client.PrismaClient = class FakePrismaClient {
         ["razorpayOrderId", "razorpayPaymentId"].every((key) => !where[key] || order[key] === where[key]);
       return [...orders.values()].find(matches) ?? null;
     },
+    async findUniqueOrThrow(args) {
+      if (!only(args, ["where", "include"]) || !only(args.where, ["id"]) || !orders.has(args.where.id)) {
+        throw unsupported(args);
+      }
+      return orders.get(args.where.id);
+    },
     async updateMany(args) {
       const { where, data } = args;
-      if (!only(where, ["id", "razorpayOrderId", "paymentStatus"])) throw unsupported(args);
+      if (!only(where, ["id", "razorpayOrderId", "paymentStatus", "status"])) throw unsupported(args);
       const order = orders.get(where.id);
       if (!order || !Object.entries(where).every(([key, value]) => order[key] === value)) return { count: 0 };
       Object.assign(order, data);

@@ -40,8 +40,8 @@ app/
 ├── checkout/             # Checkout and order success pages
 ├── track/                # Order tracking by order number and phone
 ├── contact/ privacy/ refund/ shipping/ terms/
-├── admin/                # Dashboard, orders (with packing slip), products,
-│                         # batches, tour bookings, wholesale enquiries, login
+├── admin/                # Dashboard, orders (with packing slip), products, batches,
+│                         # tour bookings, wholesale enquiries, reviews, emails, login
 ├── api/                  # Route handlers (shop, payment, admin)
 ├── layout.tsx, metadata.ts, sitemap.ts, robots.ts
 components/               # Page sections; shop/ and admin/ subfolders
@@ -84,9 +84,10 @@ RAZORPAY_KEY_ID="rzp_test_..."
 RAZORPAY_KEY_SECRET="..."
 RAZORPAY_WEBHOOK_SECRET="..."
 
-# ── Resend (order emails) ──
+# ── Resend (order emails and owner alerts) ──
 RESEND_API_KEY="re_..."
 EMAIL_FROM="Your Shop <orders@your-domain>"
+OWNER_ALERT_EMAIL="you@your-domain"
 
 # ── SendGrid and Twilio (optional, admin notifications API only) ──
 SENDGRID_API_KEY="SG."
@@ -106,6 +107,11 @@ NEXTAUTH_SECRET="..."
 
 `EMAIL_FROM` must be a sender on a domain verified in Resend. Without it
 customers will not receive email.
+
+`OWNER_ALERT_EMAIL` gets an email for each paid order (also when money needs
+refunding), visit request and wholesale enquiry. Emails that fail, including
+when `RESEND_API_KEY` or `OWNER_ALERT_EMAIL` is missing, are listed at
+`/admin/emails` to send again.
 
 Apples sell in 5 kg and 10 kg boxes. `MAX_ORDER_KG` (default 50) limits one online order.
 

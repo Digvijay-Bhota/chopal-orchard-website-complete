@@ -11,6 +11,7 @@ const LINKS = [
   ["/admin/bookings", "Tours"],
   ["/admin/enquiries", "Wholesale"],
   ["/admin/reviews", "Reviews"],
+  ["/admin/emails", "Emails"],
 ];
 
 export default function AdminNav() {
@@ -19,7 +20,7 @@ export default function AdminNav() {
 
   return (
     <nav aria-label="Admin" className="bg-pine-950 text-white print:hidden">
-      {/* Four and three on phones, one row from sm up. */}
+      {/* Two rows of four on phones, one row from sm up. */}
       <ul className="wrap grid grid-cols-4 px-2 sm:flex sm:gap-1 sm:px-6">
         {LINKS.map(([href, label]) => (
           <li key={href}>
