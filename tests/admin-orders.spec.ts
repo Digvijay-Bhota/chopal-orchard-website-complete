@@ -210,6 +210,55 @@ test("export downloads the filtered orders, or says why not", async ({ page }) =
   expect(exported).toEqual([{}, { q: "90000 00000", from: "2026-12-01" }]);
 });
 
+/** Changes a field without giving the page a turn, as very quick input would. */
+const setField = (id: string, value: string) => {
+  const field = document.getElementById(id) as HTMLInputElement | HTMLSelectElement;
+  const proto = field instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(field, value);
+  field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+};
+
+test("an export right after a change uses the new filters", async ({ page }) => {
+  await stubOrders(page);
+  const exported: Asked[] = [];
+  await page.route("**/api/orders/export", (route) => {
+    exported.push(searchIn(route.request()));
+    return route.fulfill({ status: 400, json: { error: "Choose a shorter date range and export again." } });
+  });
+  await page.goto("/admin/orders");
+  await expect(page.getByText("45 orders")).toBeVisible();
+  await page.getByLabel("Search").fill("90000 00000");
+
+  // Both in one tick, so the new date cannot have reached the URL yet.
+  await page.evaluate(`
+    (${setField})("order-from", "2026-12-01");
+    [...document.querySelectorAll("button")].find((button) => button.textContent === "Export CSV").click();
+  `);
+  const error = page.getByText("Choose a shorter date range");
+  await expect(error).toBeVisible();
+  expect(exported).toEqual([{ q: "90000 00000", from: "2026-12-01" }]);
+
+  // The URL catching up does not wipe what the export said; a further change does.
+  await expect(page).toHaveURL(/from=2026-12-01/);
+  await expect(error).toBeVisible();
+  await page.getByLabel("Status", { exact: true }).selectOption("to-ship");
+  await expect(error).toBeHidden();
+});
+
+test("filters reach the address while the page is still being prefetched", async ({ page }) => {
+  await stubOrders(page);
+  // The menu's prefetch of this page's data never arrives.
+  await page.route(/_rsc=/, async (route) => {
+    if (!route.request().headers()["next-router-segment-prefetch"]?.includes("__PAGE__")) await route.continue();
+  });
+  await page.goto("/admin/orders");
+  await expect(page.getByText("45 orders")).toBeVisible();
+
+  await page.getByLabel("Status", { exact: true }).selectOption("to-ship");
+  await page.getByLabel("From date").fill("2026-12-01");
+  await expect(page).toHaveURL(/\?status=to-ship&from=2026-12-01$/);
+});
+
 test("a paid order is not offered for cancelling", async ({ page }) => {
   await stubOrders(page);
   await page.goto("/admin/orders");

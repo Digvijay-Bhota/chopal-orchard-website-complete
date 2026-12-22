@@ -12,7 +12,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
-  use: { baseURL: "http://localhost:3123", trace: "retain-on-failure" },
+  use: {
+    baseURL: "http://localhost:3123",
+    trace: "retain-on-failure",
+    // The browser can look up localhost only, so it never reaches the internet; page.route still works.
+    launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost"] },
+  },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 5"], viewport: { width: 360, height: 740 } } },

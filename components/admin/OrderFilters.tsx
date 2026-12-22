@@ -48,7 +48,14 @@ export default function OrderFilters({ query, search, onApply }: Props) {
     setDraft(read(applied));
   }, [applied]);
 
-  useEffect(() => setExportError(""), [applied, search]);
+  // The filters and search of the last export.
+  const exported = useRef("");
+
+  // A change makes an export error out of date. The URL catching up with what was exported does not.
+  useEffect(() => {
+    const arriving = pending.current !== null && pending.current !== applied;
+    if (!arriving && exported.current !== JSON.stringify([applied, search])) setExportError("");
+  }, [applied, search]);
 
   // Back and Forward always win.
   useEffect(() => {
@@ -88,12 +95,15 @@ export default function OrderFilters({ query, search, onApply }: Props) {
   async function exportCsv() {
     setExporting(true);
     setExportError("");
+    // The newest filters, even if they have not reached the URL yet.
+    const filters = pending.current ?? applied;
+    exported.current = JSON.stringify([filters, search]);
     try {
       const response = await fetch("/api/orders/export", {
         method: "POST",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...read(applied), q: search }),
+        body: JSON.stringify({ ...read(filters), q: search }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
