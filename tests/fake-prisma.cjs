@@ -1,5 +1,5 @@
 // Preloaded into the browser-test server only (see playwright.config.ts).
-// Replaces the database with a few made-up products. Nothing is ever connected.
+// Replaces the database with a few made-up records. Nothing is ever connected.
 const client = require("@prisma/client");
 
 /** Asking for this slug acts like a database that is down. */
@@ -52,7 +52,23 @@ const products = [
 const only = (object, keys) => Object.keys(object ?? {}).every((key) => keys.includes(key));
 const unsupported = (args) => new Error(`Fake database does not support ${JSON.stringify(args)}`);
 
+const batch = {
+  batchCode: "SAMPLE-1",
+  harvestDate: new Date("2020-09-10"),
+  treeBlock: "Sample block",
+  farmerNotes: null,
+  images: [],
+  isVerified: true,
+  product: { name: "Sample Apple", variety: "GOLDEN_DELICIOUS" },
+};
+
 client.PrismaClient = class FakePrismaClient {
+  batchTraceability = {
+    async findUnique(args) {
+      if (!only(args, ["where", "include"]) || !only(args.where, ["batchCode"])) throw unsupported(args);
+      return args.where.batchCode === batch.batchCode ? batch : null;
+    },
+  };
   product = {
     async findUnique(args) {
       const { where } = args;

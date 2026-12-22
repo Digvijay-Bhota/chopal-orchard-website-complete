@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BATCH_CODE, normalizeBatchCode } from "@/lib/batchInput";
+import { varietyName } from "@/lib/enquiry";
 import { prisma } from "@/lib/prisma";
 import { allow, clientIp } from "@/lib/rateLimit";
 
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       batchCode: batch.batchCode,
       productName: batch.product.name,
-      productVariety: batch.product.variety.replace(/_/g, " "),
+      productVariety: varietyName(batch.product.variety),
       harvestDate: batch.harvestDate,
       treeBlock: batch.treeBlock,
       farmerNotes: batch.farmerNotes,

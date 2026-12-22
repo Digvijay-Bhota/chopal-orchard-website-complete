@@ -139,11 +139,13 @@ test("a batch saved from the form is found by the public lookup", async () => {
   (globalThis as any).prisma = {
     batchTraceability: {
       findUnique: async ({ where }: any) =>
-        where.batchCode === calls.data.batchCode ? { ...calls.data, product: { name: "Test Apple", variety: "FUJI" } } : null,
+        where.batchCode === calls.data.batchCode ? { ...calls.data, product: { name: "Test Apple", variety: "GOLDEN_DELICIOUS" } } : null,
     },
   };
   const { GET } = await import("../app/api/traceability/route");
   const response = await GET(new NextRequest("http://localhost/api/traceability?batchCode=%20Test-2026-a1"));
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).batchCode, "TEST-2026-A1");
+  const found = await response.json();
+  assert.equal(found.batchCode, "TEST-2026-A1");
+  assert.equal(found.productVariety, "Golden Delicious");
 });

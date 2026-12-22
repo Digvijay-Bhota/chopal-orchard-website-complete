@@ -66,3 +66,12 @@ test("a wholesale enquiry cannot list more varieties than there are", async ({ r
   expect(response.status()).toBe(400);
   expect((await response.json()).error).toBe("Choose from the listed varieties");
 });
+
+test("a traced box shows the variety as a readable name", async ({ page }) => {
+  await page.goto("/");
+  const trace = page.locator("#traceability");
+  await trace.getByLabel("Batch code").fill("sample-1");
+  await trace.getByRole("button", { name: "Check" }).click();
+  await expect(trace.getByRole("heading", { name: "Sample Apple (SAMPLE-1)" })).toBeVisible();
+  await expect(trace.getByText("Golden Delicious", { exact: true })).toBeVisible();
+});

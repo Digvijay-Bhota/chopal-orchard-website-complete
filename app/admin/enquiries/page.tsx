@@ -4,11 +4,11 @@ import ContactLinks from "@/components/admin/ContactLinks";
 import Details from "@/components/admin/Details";
 import StatusList from "@/components/admin/StatusList";
 import {
-  ALL_VARIETIES,
   BUSINESS_TYPES,
   ENQUIRY_STATUSES,
   FREQUENCIES,
   PACKAGING,
+  varietyName,
 } from "@/lib/enquiry";
 import { calendarDate, indiaTime, rupees } from "@/lib/format";
 
@@ -65,7 +65,7 @@ export default function AdminEnquiriesPage() {
               ["Business type", BUSINESS_TYPES[enquiry.businessType] ?? enquiry.businessType],
               ["Per year", `${Number(enquiry.annualVolumeKg).toLocaleString("en-IN")} kg`],
               ["Target price", enquiry.targetPrice && `${rupees(Number(enquiry.targetPrice))} per kg`],
-              ["Varieties", enquiry.varieties.map((variety) => ALL_VARIETIES[variety] ?? variety).join(", ")],
+              ["Varieties", enquiry.varieties.map(varietyName).join(", ")],
               ["Deliver to", `${enquiry.deliveryCity}, ${enquiry.deliveryState} ${enquiry.deliveryPincode}`],
               ["Packaging", PACKAGING[enquiry.packagingType] ?? enquiry.packagingType],
               ["How often", FREQUENCIES[enquiry.deliveryFrequency] ?? enquiry.deliveryFrequency],

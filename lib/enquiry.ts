@@ -20,6 +20,9 @@ export const VARIETIES: Record<string, string> = {
 
 export const ALL_VARIETIES: Record<string, string> = { ...VARIETIES, FUJI: "Fuji", GRANNY_SMITH: "Granny Smith" };
 
+/** The readable name of a stored variety. */
+export const varietyName = (variety: string) => ALL_VARIETIES[variety] ?? variety;
+
 export const PACKAGING: Record<string, string> = {
   CARTON_10KG: "Carton, 10 kg",
   CARTON_5KG: "Carton, 5 kg",
