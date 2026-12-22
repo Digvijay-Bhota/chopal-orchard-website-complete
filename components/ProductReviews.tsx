@@ -1,17 +1,16 @@
 import Rating from "@/components/Rating";
 import ReviewForm from "@/components/ReviewForm";
 import { indiaDay } from "@/lib/format";
-import { prisma } from "@/lib/prisma";
-import { loadProductReviews } from "@/lib/reviews";
+import type { loadProductReviews } from "@/lib/reviews";
 
-/** The approved reviews of one apple, and the form to write one. */
-export default async function ProductReviews({ productId, slug }: { productId: string; slug: string }) {
-  // The apple can still be bought if reviews cannot be read.
-  const loaded = await loadProductReviews(prisma, productId).catch((error) => {
-    console.error("[REVIEWS_ERROR]", error);
-    return null;
-  });
-
+/** The approved reviews of one apple, and the form to write one. `loaded` is null if they could not be read. */
+export default function ProductReviews({
+  loaded,
+  slug,
+}: {
+  loaded: Awaited<ReturnType<typeof loadProductReviews>> | null;
+  slug: string;
+}) {
   return (
     <section aria-labelledby="reviews-heading" className="mt-10 max-w-2xl border-t border-mist-200 pt-8">
       <h2 id="reviews-heading" className="text-2xl">

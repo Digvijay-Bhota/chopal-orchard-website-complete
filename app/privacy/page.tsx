@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import PolicyPage, { PolicySection } from "@/components/PolicyPage";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = pageMetadata(
+  "Privacy Policy",
+  "What we save when you order, ask to visit, enquire or review, and who handles it.",
+  "/privacy"
+);
 
 export default function Page() {
   return (
@@ -58,8 +63,8 @@ export default function Page() {
       <PolicySection
         heading="Photos and scripts from other sites"
         items={[
-          "Your browser loads some things straight from other sites, which then see your IP address: orchard photos from Wikimedia, product and batch photos from the sites that host them, and Razorpay's payment script.",
-          "Razorpay's script loads on every page, whether or not you buy.",
+          "Your browser loads some things straight from other sites, which then see your IP address: product and batch photos from the sites that host them, and Razorpay's payment script.",
+          "Razorpay's script loads only once you choose a box and the delivery form opens.",
           "If you choose to message us on WhatsApp, WhatsApp handles that chat.",
         ]}
       />

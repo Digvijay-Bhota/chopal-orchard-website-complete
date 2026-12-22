@@ -9,7 +9,8 @@ import { HarvestDates, PricePerKg, StatusBadge } from "@/components/shop/Product
 import { varietyName } from "@/lib/enquiry";
 import { jsonLd } from "@/lib/jsonLd";
 import { prisma } from "@/lib/prisma";
-import { productJsonLd, productMetadata } from "@/lib/productSeo";
+import { breadcrumbJsonLd, productJsonLd, productMetadata } from "@/lib/productSeo";
+import { loadProductReviews } from "@/lib/reviews";
 import { findShopProduct } from "@/lib/shopProducts";
 
 // Price and stock must be current, and the build needs no database.
@@ -27,10 +28,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ApplePage({ params }: Props) {
   const product = await load((await params).slug);
   if (!product) notFound();
+  // Read once, for the page and its structured data. The apple can still be bought without them.
+  const reviews = await loadProductReviews(prisma, product.id).catch((error) => {
+    console.error("[REVIEWS_ERROR]", error);
+    return null;
+  });
 
   return (
     <main className="wrap section !pt-4">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productJsonLd(product)) }} />
+      {[productJsonLd(product, reviews), breadcrumbJsonLd(product)].map((data) => (
+        <script key={data["@type"]} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
+      ))}
       <Link href="/#our-apples" className="link inline-flex min-h-12 items-center">
         ← All apples
       </Link>
@@ -57,7 +65,7 @@ export default async function ApplePage({ params }: Props) {
         </Link>
       </p>
 
-      <ProductReviews productId={product.id} slug={product.slug} />
+      <ProductReviews loaded={reviews} slug={product.slug} />
     </main>
   );
 }

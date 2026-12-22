@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import PolicyPage, { PolicySection } from "@/components/PolicyPage";
 import { HOLD_MINUTES } from "@/lib/orders";
 import { TOUR_MAX_GUESTS } from "@/lib/tour";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata: Metadata = { title: "Terms of Service" };
+export const metadata: Metadata = pageMetadata(
+  "Terms of Service",
+  "Terms for orders, prices, orchard visits, wholesale enquiries and reviews.",
+  "/terms"
+);
 
 export default function Page() {
   return (

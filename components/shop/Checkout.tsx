@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MessageCircle } from "lucide-react";
 import Field from "@/components/Field";
@@ -13,6 +13,7 @@ import {
   type Details,
 } from "@/lib/checkoutFields";
 import { DELIVERY_AREAS, deliveryCharge } from "@/lib/delivery";
+import { loadRazorpay } from "@/lib/razorpayScript";
 import { whatsappLink } from "@/lib/site";
 import { rupees, type Selection } from "./types";
 
@@ -32,6 +33,11 @@ export default function Checkout({
   const [confirming, setConfirming] = useState(false);
   // Sent on retry so the server can release this browser's earlier stock hold.
   const previousOrder = useRef<{ dbOrderId: string; razorpayOrderId: string } | null>(null);
+
+  // Fetched when the form opens, so it is usually ready before Pay is pressed.
+  useEffect(() => {
+    loadRazorpay();
+  }, []);
 
   const { product, boxKg, boxes } = selection;
   const quantityKg = boxKg * boxes;
@@ -80,13 +86,14 @@ export default function Checkout({
     const firstBad = CHECKOUT_FIELDS.find((field) => found[field.name]);
     if (firstBad) return document.getElementById(firstBad.name)?.focus();
 
-    if (!(window as any).Razorpay) {
-      setMessage("Payment has not loaded yet. Check your connection and try again in a moment.");
-      return;
-    }
-
     setBusy(true);
     try {
+      // Waits if the script is still on its way, and fetches it again if it failed.
+      if (!(await loadRazorpay())) {
+        setMessage("Payment has not loaded yet. Check your connection and try again in a moment.");
+        return;
+      }
+
       const res = await fetch("/api/payment/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

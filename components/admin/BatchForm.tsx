@@ -210,7 +210,7 @@ export default function BatchForm({
             Cancel
           </button>
         )}
-        <Link href="/#traceability" className="link text-sm">
+        <Link href="/#traceability" className="link inline-flex min-h-6 items-center text-sm">
           Open “Trace your box”
         </Link>
       </div>

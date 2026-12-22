@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import PolicyPage, { PolicySection } from "@/components/PolicyPage";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata: Metadata = { title: "Refund and Cancellation Policy" };
+export const metadata: Metadata = pageMetadata(
+  "Refund and Cancellation Policy",
+  "How to cancel an order, and refunds for damaged fruit.",
+  "/refund"
+);
 
 export default function Page() {
   return (

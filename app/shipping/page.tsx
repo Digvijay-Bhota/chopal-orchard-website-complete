@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import PolicyPage, { PolicySection } from "@/components/PolicyPage";
 import { DELIVERY_ZONES } from "@/lib/delivery";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata: Metadata = { title: "Shipping Policy" };
+export const metadata: Metadata = pageMetadata(
+  "Shipping Policy",
+  "Box sizes, where we deliver, dispatch times, delivery charges and tracking.",
+  "/shipping"
+);
 
 export default function Page() {
   return (

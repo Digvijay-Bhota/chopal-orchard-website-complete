@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { orderStatus, type Product } from "../components/shop/types";
 import { BOX_SIZES_KG, boxPrice } from "./boxes";
+import { SHARE_IMAGE } from "./pageMetadata";
 import { seasonState } from "./season";
 import type { ShopProduct } from "./shopProducts";
 import { productPath, SITE_NAME, SITE_URL } from "./site";
@@ -27,7 +28,7 @@ export function productMetadata(product: ShopProduct): Metadata {
       title,
       description,
       url,
-      images: image ? [image] : undefined,
+      images: [image ?? SHARE_IMAGE],
     },
   };
 }
@@ -37,7 +38,11 @@ export function boxAvailability(product: Product, kg: number) {
   return seasonState(product) === "preorder" ? "PreOrder" : "InStock";
 }
 
-export function productJsonLd(product: ShopProduct) {
+/**
+ * `reviews` counts the approved reviews only, and is null if they could not be read. Reviewers have
+ * no names here, and Google wants one for each `review`, so only the total rating is given.
+ */
+export function productJsonLd(product: ShopProduct, reviews: { count: number; average: number } | null = null) {
   const url = `${SITE_URL}${productPath(product.slug)}`;
   const images = httpsOnly(product.images);
 
@@ -49,6 +54,17 @@ export function productJsonLd(product: ShopProduct) {
     ...(images.length ? { image: images } : {}),
     sku: product.slug,
     url,
+    ...(reviews?.count
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(reviews.average.toFixed(1)),
+            reviewCount: reviews.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
     offers: BOX_SIZES_KG.map((kg) => ({
       "@type": "Offer",
       name: `${kg} kg box`,
@@ -57,5 +73,17 @@ export function productJsonLd(product: ShopProduct) {
       availability: `https://schema.org/${boxAvailability(product, kg)}`,
       url,
     })),
+  };
+}
+
+export function breadcrumbJsonLd(product: ShopProduct) {
+  const trail = [
+    [SITE_NAME, SITE_URL],
+    [product.name, `${SITE_URL}${productPath(product.slug)}`],
+  ];
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map(([name, item], index) => ({ "@type": "ListItem", position: index + 1, name, item })),
   };
 }

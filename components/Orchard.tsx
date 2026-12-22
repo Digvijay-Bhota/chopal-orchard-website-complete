@@ -19,6 +19,10 @@ export default function Orchard() {
           <figure className="my-4">
             <Photo
               src={ORCHARD_PHOTOS.tree.src}
+              srcSet={ORCHARD_PHOTOS.tree.srcSet}
+              sizes={ORCHARD_PHOTOS.tree.sizes}
+              width={ORCHARD_PHOTOS.tree.width}
+              height={ORCHARD_PHOTOS.tree.height}
               alt={ORCHARD_PHOTOS.tree.alt}
               loading="lazy"
               className="aspect-[4/3] w-full rounded-2xl object-cover"

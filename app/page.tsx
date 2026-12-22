@@ -6,9 +6,14 @@ import Orchard from "@/components/Orchard";
 import EcoTourismBooking from "@/components/EcoTourismBooking";
 import FarmStay from "@/components/FarmStay";
 import B2BInquiryForm from "@/components/B2BInquiryForm";
+import { HOME_TITLE, pageMetadata } from "@/lib/pageMetadata";
 import { SITE_URL } from "@/lib/site";
 
-export const metadata: Metadata = { alternates: { canonical: SITE_URL } };
+export const metadata: Metadata = pageMetadata(
+  HOME_TITLE,
+  "Apples from our orchard in Chopal, Shimla, Himachal Pradesh. Choose a 5 kg or 10 kg box and pay online.",
+  SITE_URL
+);
 
 export default function Home() {
   return (
