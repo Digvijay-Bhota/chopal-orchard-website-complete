@@ -22,7 +22,7 @@ test("every public page has its own title and fits the screen", async ({ page })
 test("home sections are in order", async ({ page }) => {
   await page.goto("/");
   const ids = await page.locator("main > section[id]").evaluateAll((nodes) => nodes.map((n) => n.id));
-  expect(ids).toEqual(["our-apples", "how-it-works", "orchard", "visit-us", "b2b"]);
+  expect(ids).toEqual(["our-apples", "how-it-works", "orchard", "visit-us", "farm-stay", "b2b"]);
 });
 
 test("the phone menu opens, closes with Escape and follows links", async ({ page }, info) => {

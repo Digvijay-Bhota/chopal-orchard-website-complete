@@ -1,3 +1,5 @@
+import { ORCHARD_PHOTOS, PhotoCredit } from "@/components/OrchardPhoto";
+import Photo from "@/components/Photo";
 import TraceabilityLookup from "@/components/TraceabilityLookup";
 import Weather from "@/components/Weather";
 
@@ -11,6 +13,20 @@ export default function Orchard() {
           <p className="lead">
             Our orchard is in Chopal, in the Shimla district of Himachal Pradesh.
           </p>
+          <p className="mt-3 leading-relaxed text-mist-700">
+            It is a family orchard, grown by an experienced apple farmer, with hail nets to protect the fruit.
+          </p>
+          <figure className="my-4">
+            <Photo
+              src={ORCHARD_PHOTOS.tree.src}
+              alt={ORCHARD_PHOTOS.tree.alt}
+              loading="lazy"
+              className="aspect-[4/3] w-full rounded-2xl object-cover"
+            />
+            <figcaption>
+              <PhotoCredit photo={ORCHARD_PHOTOS.tree} className="mt-2 text-mist-600" />
+            </figcaption>
+          </figure>
           <Weather />
         </div>
         <TraceabilityLookup />

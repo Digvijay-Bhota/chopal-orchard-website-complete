@@ -1,6 +1,35 @@
-# 🏔️ Chopal Apple Orchard — Premium Website
+# 🍎 Chopal Apple Orchard
 
-> Next.js 16 website and shop for an apple orchard in Chopal, Shimla, Himachal Pradesh, India.
+An online shop and admin panel for an apple orchard in Chopal, Shimla, Himachal Pradesh.
+
+**Live demo:** https://chopal-orchard-website-complete.vercel.app (payments run in Razorpay test mode, so no real money moves)
+
+## ✨ What it does
+
+**Customers**
+- Buy apples in 5 kg or 10 kg boxes and pay online with Razorpay
+- See the delivery charge for your pincode before paying
+- Track an order with the order number and phone number
+- Trace a box back to its harvest batch
+- Request an orchard visit or send a wholesale enquiry
+
+**Owner (admin)**
+- Dashboard with sales, orders to ship and low stock
+- Order search, filters, status updates, packing slips and CSV export
+- Manage products, stock, harvest batches, visits and enquiries
+
+## 🧠 Engineering highlights
+
+- **Payments are verified on the server.** Razorpay signatures are checked before an order is marked paid.
+- **Delivery is priced on the server.** The charge comes from the pincode, never from the browser.
+- **Repeat webhooks are safe.** Only a pending order can be claimed as paid, so a second delivery of the same event changes nothing.
+- **No overselling.** Stock is held for 15 minutes during checkout and reduced only after payment.
+- **Private data stays private.** Admin pages and admin APIs require an admin login, and order search text is kept out of URLs.
+- **Testable without accounts.** Browser tests run against an in-memory fake database.
+
+## 🛠️ Built with
+
+Next.js (App Router), TypeScript, Tailwind CSS, Prisma, PostgreSQL (Supabase), NextAuth, Razorpay, Playwright.
 
 ## 📁 Project Structure
 
@@ -32,8 +61,8 @@ vercel.json               # Only main deploys automatically
 Needs Node.js 20.9 or newer.
 
 ```bash
-git clone https://github.com/your-org/chopal-orchard.git
-cd chopal-orchard
+git clone https://github.com/Digvijay-Bhota/chopal-orchard-website-complete.git
+cd chopal-orchard-website-complete
 npm install
 ```
 
@@ -137,9 +166,7 @@ The browser tests need no database or accounts: their server loads
    - Go to Vercel Dashboard → Project Settings → Environment Variables
    - Add all variables from `.env.local`
 
-3. **Enable Analytics**
-   - Vercel Analytics (Web Vitals)
-   - Vercel Speed Insights
+3. **Analytics** (optional): Vercel Analytics and Speed Insights
 
 ### Supabase Setup
 
@@ -173,23 +200,13 @@ Unsplash links are requested at a smaller size.
 3. Configure DNS (CNAME → cname.vercel-dns.com)
 4. Auto-SSL via Vercel
 
-## 📊 Performance Targets
+## 📷 Photo credits
 
-| Metric | Target | Tool |
-|--------|--------|------|
-| LCP | < 2.5s | Lighthouse |
-| FID | < 100ms | Lighthouse |
-| CLS | < 0.1 | Lighthouse |
-| TTFB | < 600ms | Vercel Analytics |
-| FCP | < 1.8s | Lighthouse |
-| Speed Index | < 3.4s | Lighthouse |
+Orchard photos from Wikimedia Commons:
 
-## 🔒 Service Checklist
-
-- [ ] Enable RLS on all Supabase tables
-- [ ] Rotate API keys quarterly
-- [ ] Enable 2FA on all service accounts
+- [Apple orchards in Kotgarh](https://commons.wikimedia.org/wiki/File:Apple_orchards_in_Kotgarh_(21487239943).jpg) by Ashish Gupta, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- [Apple tree loaded](https://commons.wikimedia.org/wiki/File:Apple_tree_loaded.jpg) by Hiteshsamm, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 ## 📝 License
 
-Proprietary — Chopal Apple Orchard. All rights reserved.
+Proprietary — Chopal Apple Orchard. All rights reserved. Photos keep the licences listed above.

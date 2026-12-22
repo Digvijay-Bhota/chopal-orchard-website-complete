@@ -56,6 +56,7 @@ export async function GET(
           paymentStatus: true,
 
           total: true,
+          shippingCost: true,
           currency: true,
 
           shippingName: true,
