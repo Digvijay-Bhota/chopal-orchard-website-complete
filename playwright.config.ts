@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Run `npm run build` first, then `npm run test:e2e`.
+
+/** Fake value, used only to sign the admin cookie in browser tests. */
+export const E2E_SECRET = "fake-secret-for-browser-tests-only";
 export default defineConfig({
   testDir: "./tests",
   forbidOnly: !!process.env.CI,
@@ -15,5 +18,6 @@ export default defineConfig({
     command: "npm run start -- -p 3123",
     url: "http://localhost:3123",
     reuseExistingServer: false,
+    env: { NEXTAUTH_SECRET: E2E_SECRET, NEXTAUTH_URL: "http://localhost:3123" },
   },
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { stockChange } from "@/lib/stockChange";
 
 type Product = {
   id: string;
@@ -164,7 +165,7 @@ export default function AdminProductsPage() {
       description: formData.get("description"),
       shortDesc: formData.get("shortDesc"),
       pricePerKg: Number(formData.get("pricePerKg")),
-      stockKg: Number(formData.get("stockKg")),
+      ...stockChange(formData.get("stockKg"), editingProduct.stockKg),
       isAvailable: formData.get("isAvailable") === "true",
       ...extraFields(formData, editingProduct.images?.[0]),
     };
@@ -404,7 +405,7 @@ export default function AdminProductsPage() {
       </section>
 
       {editingProduct && (
-        <section>
+        <section id="edit-product">
           <h2>Edit Product</h2>
 
           <p>
@@ -413,7 +414,7 @@ export default function AdminProductsPage() {
             {editingProduct.id}
           </p>
 
-          <form onSubmit={handleUpdate}>
+          <form key={editingProduct.id} onSubmit={handleUpdate}>
             <input
               name="name"
               defaultValue={editingProduct.name}
@@ -485,6 +486,7 @@ export default function AdminProductsPage() {
               step="0.01"
               defaultValue={editingProduct.pricePerKg}
               placeholder="Price per kg"
+              aria-label="Price per kg"
               required
             />
 
@@ -494,6 +496,7 @@ export default function AdminProductsPage() {
               step="0.01"
               defaultValue={editingProduct.stockKg}
               placeholder="Stock in kg"
+              aria-label="Stock in kg"
               required
             />
 
