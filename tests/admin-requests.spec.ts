@@ -79,7 +79,7 @@ test("tour bookings: list, filters, pages and contact links", async ({ page }) =
   await expect(page.getByText("45 bookings")).toBeVisible();
   await expect(page.getByText("New requests start as Booked. Call the guest to confirm the visit.")).toBeVisible();
   const card = page.locator("article");
-  for (const text of ["CHP-TOUR-000001", "Test Guest", "27 Dec", "Morning, 9:00 AM", "Harvest walk", "₹1,500, not paid"]) {
+  for (const text of ["CHP-TOUR-000001", "Test Guest", "27 Dec", "10:00 AM to 3:00 PM", "Harvest walk", "₹1,500, not paid"]) {
     await expect(card).toContainText(text);
   }
   await expect(card.locator(".badge")).toHaveText("Booked");
