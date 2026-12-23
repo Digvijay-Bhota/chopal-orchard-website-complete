@@ -14,7 +14,7 @@ Next.js on Vercel
   ├─ API route handlers (app/api)
   └─ Proxy (admin-only /admin pages)
         │
-  ├─ PostgreSQL via Prisma ── products, batches, orders, bookings, enquiries, reviews, users
+  ├─ PostgreSQL via Prisma ── products, batches, orders, bookings, stays, enquiries, reviews, users
   ├─ Razorpay ─────────────── payments and webhook
   ├─ Resend ───────────────── order emails and owner alerts
   ├─ Upstash Redis ────────── rate limiting (optional)
@@ -106,11 +106,35 @@ link instead (from the next deploy, as the page is built then).
 
 ---
 
+## Data Flow: Farm Stay Requests
+
+Closed unless `FARM_STAY_OPEN=true`: the API answers 503 before doing anything
+else, and the home page only says what is planned (the page is built at deploy,
+so redeploy after changing the setting). Admin works either way.
+
+```
+1. Visitor picks a private room (2 to 3 people) or beds in the hall (up to 10),
+   a check-in date and 1 to 3 nights, all from 1 September to 30 November
+2. POST /api/farm-stays validates it. In one transaction, under one lock for all
+   farm stays, it reads the requested and confirmed stays that share a night,
+   checks every night (2 rooms, 10 hall places) and saves it
+3. The owner is emailed. Nothing is sent to the visitor and nothing is charged
+4. At /admin/stays the owner confirms or declines it, or later cancels it.
+   Declined and cancelled requests hold nothing; reopening one checks again
+```
+
+The `farm_stay_requests` table comes from `prisma/sql/004_farm_stay_requests.sql`.
+Without it the admin list says so, the dashboard counts none and the API refuses
+requests.
+
+---
+
 ## Data Flow: Email
 
 ```
 1. A paid order (verify route or webhook), a status change to shipped or
-   delivered, a visit request or a wholesale enquiry is saved and answered
+   delivered, a visit request, a stay request or a wholesale enquiry is saved
+   and answered
 2. Then (next/server after()) each email is written to notification_logs as
    PENDING. Its id is made from what it is about, such as owner-order:<orderId>,
    so the same email cannot be sent twice

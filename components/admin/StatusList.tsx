@@ -70,7 +70,8 @@ export function Filters({ query, filters, onApply }: { query: string; filters: P
 }
 
 function List<T extends Item>({ path, api, words, filters, statuses, nextStatuses, children }: Props<T>) {
-  const list = useAdminList<ListPage & { items: T[] }>(path, api, `Failed to load ${words.many}.`);
+  // `notice` replaces the list when there is something to set up first.
+  const list = useAdminList<ListPage & { items: T[]; notice?: string }>(path, api, `Failed to load ${words.many}.`);
   const { query, result } = list;
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -113,7 +114,12 @@ function List<T extends Item>({ path, api, words, filters, statuses, nextStatuse
       {list.loading && <ListSkeleton label={`Loading ${words.many}…`} />}
       {list.error && <LoadError message={list.error} onRetry={list.retry} />}
 
-      {result && (
+      {result?.notice && (
+        <p role="status" className="notice mt-4 break-words">
+          {result.notice}
+        </p>
+      )}
+      {result && !result.notice && (
         <>
           {result.total === 0 ? (
             <p role="status" className="notice mt-4">

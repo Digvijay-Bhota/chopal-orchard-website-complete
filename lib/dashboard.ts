@@ -1,5 +1,6 @@
 import {
   BookingStatus,
+  FarmStayStatus,
   InquiryStatus,
   OrderStatus,
   PaymentStatus,
@@ -8,7 +9,7 @@ import {
 import { BOX_SIZES_KG } from "./boxes";
 import { PERIODS, type Period } from "./dashboardChart";
 import { problemEmails } from "./emailProblems";
-import { readRefunds, refundedPaise, toPaise } from "./refunds";
+import { isMissingTable, readRefunds, refundedPaise, toPaise } from "./refunds";
 
 /** The default largest single order, so less than this cannot fill one. */
 export const LOW_STOCK_KG = 50;
@@ -78,9 +79,22 @@ function topProducts(items: SoldItem[]) {
   };
 }
 
+/** 0 until prisma/sql/004_farm_stay_requests.sql is applied. */
+async function countNewStays(db: Pick<PrismaClient, "farmStayRequest">) {
+  try {
+    return await db.farmStayRequest.count({ where: { status: FarmStayStatus.REQUESTED } });
+  } catch (error) {
+    if (isMissingTable(error)) return 0;
+    throw error;
+  }
+}
+
 /** Everything the admin dashboard shows. Days are India days. */
 export async function loadDashboard(
-  db: Pick<PrismaClient, "order" | "orderRefund" | "product" | "b2BInquiry" | "tourBooking" | "notificationLog">,
+  db: Pick<
+    PrismaClient,
+    "order" | "orderRefund" | "product" | "b2BInquiry" | "tourBooking" | "farmStayRequest" | "notificationLog"
+  >,
   now: Date
 ) {
   // Midnight UTC of today's India date, used to count calendar days.
@@ -112,6 +126,7 @@ export async function loadDashboard(
     upcomingTours,
     failedEmails,
     partRefunds,
+    newStays,
   ] = await Promise.all([
     db.order.findMany({
       where: sales,
@@ -141,6 +156,7 @@ export async function loadDashboard(
     db.tourBooking.count({ where: { status: BookingStatus.CONFIRMED, tourDate: { gte: new Date(today) } } }),
     db.notificationLog.count({ where: problemEmails(now) }),
     readRefunds(db, { extraPayment: false, order: sales }),
+    countNewStays(db),
   ]);
   const refunded = refundedPaise(partRefunds);
 
@@ -191,6 +207,7 @@ export async function loadDashboard(
     },
     newEnquiries,
     upcomingTours,
+    newStays,
     failedEmails,
     lowStockKg: LOW_STOCK_KG,
     lowStock: lowStock.map((product) => ({

@@ -27,6 +27,7 @@ const EMAIL_KINDS: Record<string, string> = {
   "owner-second-payment": "Second payment alert to you",
   "owner-visit": "Visit request alert to you",
   "owner-enquiry": "Wholesale enquiry alert to you",
+  "owner-stay": "Farm stay request alert to you",
 };
 
 function emailKind(id: string) {

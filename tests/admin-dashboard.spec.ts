@@ -42,6 +42,7 @@ const data = {
   refunds: { count: 0, orders: [] as object[] },
   newEnquiries: 2,
   upcomingTours: 1,
+  newStays: 0,
   failedEmails: 3,
   lowStockKg: 50,
   lowStock: [

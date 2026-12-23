@@ -12,11 +12,12 @@ An online shop and admin panel for an apple orchard in Chopal, Shimla, Himachal 
 - Track an order with the order number and phone number
 - Trace a box back to its harvest batch
 - Request an orchard visit or send a wholesale enquiry
+- Request a farm stay, when the owner has opened them
 
 **Owner (admin)**
 - Dashboard with sales, orders to ship and low stock
 - Order search, filters, status updates, packing slips and CSV export
-- Manage products, stock, harvest batches, visits and enquiries
+- Manage products, stock, harvest batches, visits, stay requests and enquiries
 
 ## 🧠 Engineering highlights
 
@@ -41,7 +42,8 @@ app/
 ├── track/                # Order tracking by order number and phone
 ├── contact/ privacy/ refund/ shipping/ terms/
 ├── admin/                # Dashboard, orders (with packing slip), products, batches,
-│                         # tour bookings, wholesale enquiries, reviews, emails, login
+│                         # tour bookings, stay requests, wholesale enquiries, reviews,
+│                         # emails, login
 ├── api/                  # Route handlers (shop, payment, admin)
 ├── layout.tsx, metadata.ts, sitemap.ts, robots.ts
 components/               # Page sections; shop/ and admin/ subfolders
@@ -83,7 +85,7 @@ shell.
 customers will not receive email.
 
 `OWNER_ALERT_EMAIL` gets an email for each paid order (also when money needs
-refunding), visit request and wholesale enquiry. Emails that fail, including
+refunding), visit request, stay request and wholesale enquiry. Emails that fail, including
 when `RESEND_API_KEY` or `OWNER_ALERT_EMAIL` is missing, are listed at
 `/admin/emails` to send again.
 
@@ -91,6 +93,7 @@ Apples sell in 5 kg and 10 kg boxes. `MAX_ORDER_KG` (default 50) limits one onli
 
 Optional settings pause the visit and wholesale forms, and show the legal name,
 FSSAI number, GSTIN and grievance contact. Nothing is shown for one that is not set.
+`FARM_STAY_OPEN=true` opens farm stay requests; see [GO_LIVE.md](GO_LIVE.md).
 
 `npm run clean:test-data -- --before YYYY-MM-DD` lists test data to remove
 before going live; see [GO_LIVE.md](GO_LIVE.md) before deleting anything.

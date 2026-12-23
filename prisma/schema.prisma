@@ -219,6 +219,28 @@ model TourBooking {
   @@map("tour_bookings")
 }
 
+/// A request to stay. Nothing is paid online; the owner confirms it in admin.
+model FarmStayRequest {
+  id              String         @id @default(cuid())
+  requestNumber   String         @unique
+  guestName       String
+  guestEmail      String
+  guestPhone      String
+  stayType        FarmStayType
+  guestCount      Int
+  /// Midnight UTC of the calendar day, as tour dates are. The nights are the days between these two.
+  checkIn         DateTime
+  checkOut        DateTime
+  mealsWanted     Boolean        @default(false)
+  specialRequests String?
+  status          FarmStayStatus @default(REQUESTED)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([checkOut, checkIn])
+  @@map("farm_stay_requests")
+}
+
 model Review {
   id         String   @id @default(cuid())
   userId     String?
@@ -355,4 +377,16 @@ enum NotificationType {
   SMS
   WHATSAPP
   PUSH
+}
+
+enum FarmStayType {
+  ROOM
+  HALL
+}
+
+enum FarmStayStatus {
+  REQUESTED
+  CONFIRMED
+  DECLINED
+  CANCELLED
 }

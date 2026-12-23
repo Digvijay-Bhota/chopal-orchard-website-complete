@@ -16,11 +16,16 @@ weeks, so start them first.
       merging the code that uses it. It adds the table that refunds are recorded
       in. Until then the site works, but recording a refund is refused.
       *Check:* the query at the end of the file returns two rows.
+- [ ] **Apply `prisma/sql/004_farm_stay_requests.sql`** in the SQL editor, any
+      time before setting `FARM_STAY_OPEN=true` ("Farm stays"). It adds the
+      table for stay requests. The site works without it.
+      *Check:* the query at the end of the file returns two rows.
 - [ ] **Compare the live database with `prisma/schema.prisma`**, including the
       `notification_logs` table. With the live `DATABASE_URL` and `DIRECT_URL`
       in the shell, run this (it only reads):
       `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --script`
-      *Check:* it prints `-- This is an empty migration.` If not, review the
+      *Check:* it prints `-- This is an empty migration.` (Without 004 it lists
+      `farm_stay_requests` and its two types.) If not, review the
       SQL before applying any of it. Do not run `db:push` or `db:migrate`
       against live data without doing so.
 - [ ] **Connection addresses:** `DATABASE_URL` is the pooler address with
@@ -51,7 +56,8 @@ weeks, so start them first.
 - [ ] **Optional settings,** each explained where it says: `BUSINESS_LEGAL_NAME`,
       `FSSAI_NUMBER`, `GSTIN`, `GRIEVANCE_NAME`, `GRIEVANCE_EMAIL` and
       `GRIEVANCE_PHONE` (step 8); `VISIT_REQUESTS_PAUSED` and
-      `WHOLESALE_ENQUIRIES_PAUSED` ("Pausing sales").
+      `WHOLESALE_ENQUIRIES_PAUSED` ("Pausing sales"); `FARM_STAY_OPEN` ("Farm
+      stays").
 - [ ] **`NEXTAUTH_SECRET`** is long and random (`openssl rand -base64 32`), and
       not used anywhere else.
 - [ ] **`CRON_SECRET`** is another such value (`openssl rand -base64 32`). Set it
@@ -146,11 +152,13 @@ weeks, so start them first.
       descriptions. *Check:* open each apple's page.
 - [ ] **Delivery** areas and charges in `lib/delivery.ts`. *Check:* try a pincode
       inside and outside the area at checkout.
-- [ ] **Visit price** and daily guest limit in `lib/tour.ts`; farm stay prices in
-      `components/FarmStay.tsx`; phone, address and social links in `lib/site.ts`.
-- [ ] **Remove sample and test data.** Orders, visit requests, wholesale
-      enquiries, reviews, email log rows and batches are removed with a script on
-      your computer; products are removed in admin.
+- [ ] **Visit price** and daily guest limit in `lib/tour.ts`; farm stay prices,
+      rooms, hall places, nights and season in `lib/farmStay.ts`; phone, address
+      and social links in `lib/site.ts`. The words on the home page are in
+      `components/FarmStay.tsx`.
+- [ ] **Remove sample and test data.** Orders, visit requests, stay requests,
+      wholesale enquiries, reviews, email log rows and batches are removed with a
+      script on your computer; products are removed in admin.
   1. **Back up** the database.
   2. Set `DATABASE_URL` in the shell to the live database and **list**. Choose
      the day: everything made before it (from midnight in India) is listed, and
@@ -161,7 +169,8 @@ weeks, so start them first.
   3. **Check** the database host and name it prints (and, on the Supabase
      pooler, the project id, which is in your dashboard's address), and every
      row. It cannot tell test data from real.
-     - `--only orders,visits,enquiries,reviews,emails` takes some of these only.
+     - `--only orders,visits,stays,enquiries,reviews,emails` takes some of these
+       only.
      - A harvest batch is removed only when named: `--batch CODE`, once for
        each. It is not held to the day. `--only batches` takes named ones alone.
      - Paid orders are listed apart and kept. `--include-paid` deletes them and
@@ -186,6 +195,9 @@ These are things to check, not legal advice.
 - [ ] GST: whether to register, charge tax and issue invoices. The site adds no
       tax and makes no invoice, only a packing slip. `GSTIN` shows your number in
       the same two places; it does not add tax.
+- [ ] Before opening farm stays: what registration or permission is needed to
+      take paying guests in your home (a homestay), and any rules that come with
+      it.
 - [ ] Business identity and grievance contact that Indian e-commerce rules ask
       sites to show (legal name, address, a grievance officer). The address is on
       the site. Set `BUSINESS_LEGAL_NAME` for the footer and contact page, and
@@ -214,7 +226,8 @@ Try on a real phone, on mobile data:
       the order's phone number), then Track my order.
 - [ ] Closing the payment window and trying again.
 - [ ] Sending a visit request, a wholesale enquiry and a review, then approving
-      the review in admin.
+      the review in admin. If farm stays are open, send a stay request and
+      decline it in admin.
 - [ ] Every WhatsApp and phone link.
 
 In the first days, each day:
@@ -237,3 +250,25 @@ keeps the section, with a WhatsApp link in place of the form, and the server
 refuses new requests. Bookings already made can still be managed in admin. To
 open again, remove the setting (or set `false`) and redeploy. Any other value
 also pauses. The admin has no switch for this.
+
+## Farm stays
+
+Stay requests are closed until you open them. Nothing is paid online: you
+confirm each request in admin and agree the price with the guest.
+
+**To open:** check step 8, apply `prisma/sql/004_farm_stay_requests.sql`, set
+`FARM_STAY_OPEN` to `true` in Vercel and **redeploy**. The home page is built
+then, so without a redeploy it does not change. *Check:* the home page shows the
+stay form; a test request reaches `OWNER_ALERT_EMAIL` and `/admin/stays`, where
+you can decline it.
+
+**To close:** remove the setting (or set `false`) and redeploy. Any value other
+than `true` is closed. Requests already made can still be managed in admin.
+
+**Answering:** a new request holds its room or hall places until you answer, so
+decline the ones you cannot take, including ones that look made up. Confirmed
+stays hold their places too; declined and cancelled ones do not. A declined or
+cancelled request can be reopened if there is still room. The guest gets no
+email: call or message them. The site takes at most two private rooms and ten
+people in the hall on any night. It does not know about stays you arrange by
+phone or WhatsApp: to hold their places, send the form for them and confirm it.

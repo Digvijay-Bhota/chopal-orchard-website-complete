@@ -213,6 +213,38 @@ function bookingsIn(locks) {
   };
 }
 
+// Farm stay requests. Saving one is only possible inside a transaction that holds the stays' lock, key 0.
+const stays = [];
+
+function staysIn(locks) {
+  return {
+    async findMany(args) {
+      const { where, select } = args;
+      const { status, checkIn, checkOut } = where ?? {};
+      if (
+        !only(args, ["where", "select"]) || !only(where, ["status", "checkIn", "checkOut"]) || !only(status, ["in"]) ||
+        !only(checkIn, ["lt"]) || !only(checkOut, ["gt"]) || !select || !locks.has(0)
+      ) {
+        throw unsupported(args);
+      }
+      return stays
+        .filter((item) => status.in.includes(item.status) && item.checkIn < checkIn.lt && item.checkOut > checkOut.gt)
+        .map((item) => pick(item, select));
+    },
+    async create(args) {
+      const { data, select } = args;
+      const fields = [
+        "requestNumber", "guestName", "guestEmail", "guestPhone", "stayType", "guestCount", "checkIn", "checkOut",
+        "mealsWanted", "specialRequests",
+      ];
+      if (!only(args, ["data", "select"]) || !only(data, fields) || !select || !locks.has(0)) throw unsupported(args);
+      const stay = { id: `stay-${stays.length + 1}`, status: "REQUESTED", ...data };
+      stays.push(stay);
+      return pick(stay, select);
+    },
+  };
+}
+
 // The email log. Its id is the primary key, which is what stops an email going twice.
 const emails = new Map();
 
@@ -296,6 +328,14 @@ const b2BInquiry = {
 client.PrismaClient = class FakePrismaClient {
   notificationLog = notificationLog;
   b2BInquiry = b2BInquiry;
+  farmStayRequest = {
+    async findUnique(args) {
+      const { where, select } = args;
+      if (!only(args, ["where", "select"]) || !only(where, ["id"]) || !select) throw unsupported(args);
+      const stay = stays.find((item) => item.id === where.id);
+      return stay ? pick(stay, select) : null;
+    },
+  };
   tourBooking = {
     async findUnique(args) {
       const { where, select } = args;
@@ -309,6 +349,7 @@ client.PrismaClient = class FakePrismaClient {
     const releases = [];
     const tx = Object.create(this);
     tx.tourBooking = bookingsIn(locks);
+    tx.farmStayRequest = staysIn(locks);
     tx.$executeRaw = async (parts, ...values) => {
       const [space, day] = values;
       if (parts.join("?") !== "SELECT pg_advisory_xact_lock(?::int4, ?::int4)" || !values.every(Number.isInteger)) {

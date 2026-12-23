@@ -2,7 +2,7 @@
 
 import type { Prisma, PrismaClient } from "@prisma/client";
 
-/** The table is added by prisma/sql/003_order_refunds.sql, which may not be applied yet. */
+/** A table added by a later file in prisma/sql, such as order_refunds, may not be there yet. */
 export const isMissingTable = (error: unknown) => (error as { code?: string } | null)?.code === "P2021";
 
 export const toPaise = (amount: unknown) => Math.round(Number(amount) * 100);

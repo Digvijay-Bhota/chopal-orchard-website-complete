@@ -9,7 +9,7 @@ import { BATCH_CODE, normalizeBatchCode } from "./batchInput";
 import { indiaDate } from "./dashboard";
 import { isMissingTable } from "./refunds";
 
-const KINDS = ["orders", "visits", "enquiries", "reviews", "emails"] as const;
+const KINDS = ["orders", "visits", "stays", "enquiries", "reviews", "emails"] as const;
 type Kind = (typeof KINDS)[number];
 
 export const USAGE = `Usage: npm run clean:test-data -- --before YYYY-MM-DD [options]
@@ -99,6 +99,7 @@ type Db = Pick<
   | "orderItem"
   | "orderRefund"
   | "tourBooking"
+  | "farmStayRequest"
   | "b2BInquiry"
   | "review"
   | "notificationLog"
@@ -227,6 +228,19 @@ export async function cleanTestData(db: Db, options: Options, print: Print, now:
       print
     )
   );
+  const stayIds = await wanted("stays", () =>
+    list(
+      "Farm stay requests",
+      () =>
+        db.farmStayRequest.findMany({
+          where: older,
+          orderBy: oldestFirst,
+          select: { id: true, requestNumber: true, createdAt: true, status: true },
+        }),
+      (row) => line(row.requestNumber, row.createdAt, row.status),
+      print
+    )
+  );
   const enquiryIds = await wanted("enquiries", () =>
     list(
       "Wholesale enquiries",
@@ -305,6 +319,7 @@ export async function cleanTestData(db: Db, options: Options, print: Print, now:
         if (ids.length) totals.push([label, (await run({ id: { in: ids }, ...older })).count, ids.length]);
       };
       await remove("visit requests", visitIds, (where) => tx.tourBooking.deleteMany({ where }));
+      await remove("farm stay requests", stayIds, (where) => tx.farmStayRequest.deleteMany({ where }));
       await remove("wholesale enquiries", enquiryIds, (where) => tx.b2BInquiry.deleteMany({ where }));
       await remove("reviews", reviewIds, (where) => tx.review.deleteMany({ where }));
       await remove("email log rows", emailIds, (where) => tx.notificationLog.deleteMany({ where }));

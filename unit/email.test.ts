@@ -8,6 +8,7 @@ import {
   ownerNewOrder,
   ownerRefundNeeded,
   ownerSecondPayment,
+  ownerStayRequest,
   ownerVisitRequest,
   type Email,
 } from "../lib/email";
@@ -146,4 +147,26 @@ test("the enquiry alert says to call, escaped", () => {
   assert.match(email.html, /₹95\.50/);
   assert.match(email.html, /Fuji/);
   assert.match(email.html, /https:\/\/chopalorchard\.com\/admin\/enquiries/);
+});
+
+test("the stay request alert escapes every value and links to admin", () => {
+  const email = ownerStayRequest({
+    requestNumber: bad("number"),
+    stayType: "HALL",
+    guestCount: 4,
+    checkIn: new Date("2027-09-11T00:00:00Z"),
+    checkOut: new Date("2027-09-13T00:00:00Z"),
+    mealsWanted: true,
+    guestName: bad("name"),
+    guestPhone: bad("phone"),
+    guestEmail: bad("email"),
+    specialRequests: bad("note"),
+  });
+  assertSafe(email, ["number", "name", "phone", "email", "note"]);
+  assert.match(email.subject, /^Stay request .*, 2 nights$/);
+  for (const text of ["Bed in the hall", "11 Sept", "13 Sept", "Wanted", "confirm the stay and agree the price"]) {
+    assert.ok(email.html.includes(text), text);
+  }
+  assert.match(email.html, /href="https:\/\/chopalorchard\.com\/admin\/stays"/);
+  assert.doesNotMatch(email.html, /₹/);
 });

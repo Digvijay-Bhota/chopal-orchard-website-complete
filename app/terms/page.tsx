@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/pageMetadata";
 
 export const metadata: Metadata = pageMetadata(
   "Terms of Service",
-  "Terms for orders, prices, orchard visits, wholesale enquiries and reviews.",
+  "Terms for orders, prices, orchard visits, farm stays, wholesale enquiries and reviews.",
   "/terms"
 );
 
@@ -31,10 +31,11 @@ export default function Page() {
         ]}
       />
       <PolicySection
-        heading="Visits and wholesale"
+        heading="Visits, farm stays and wholesale"
         items={[
           "A visit request is not a confirmed booking until we contact you and confirm it.",
           `We host up to ${TOUR_MAX_GUESTS} guests a day. You pay nothing online to request a visit.`,
+          "A farm stay request is not a booking until we contact you and confirm it. You pay nothing online to request a stay, and we agree the price when we confirm.",
           "A wholesale enquiry is not an order.",
         ]}
       />

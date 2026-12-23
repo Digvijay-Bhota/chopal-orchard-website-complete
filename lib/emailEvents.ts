@@ -9,12 +9,13 @@ import {
   ownerNewOrder,
   ownerRefundNeeded,
   ownerSecondPayment,
+  ownerStayRequest,
   ownerVisitRequest,
 } from "./email";
 import { sendEmail, sendOwnerAlert, type SendOptions } from "./notifications";
 import { ADMIN_CANCEL_NOTE, type FinalizeOutcome } from "./orders";
 
-type Db = Pick<PrismaClient, "notificationLog" | "order" | "tourBooking" | "b2BInquiry">;
+type Db = Pick<PrismaClient, "notificationLog" | "order" | "tourBooking" | "b2BInquiry" | "farmStayRequest">;
 
 const NO_NAME = "Valued Customer";
 
@@ -158,6 +159,28 @@ export function emailVisitRequest(db: Db, bookingId: string, options?: SendOptio
     if (!booking) throw new Error("Booking not found");
     const email = ownerVisitRequest({ ...booking, amount: Number(booking.amount) });
     await sendOwnerAlert(db, `owner-visit:${bookingId}`, email, options);
+  });
+}
+
+export function emailStayRequest(db: Db, requestId: string, options?: SendOptions) {
+  return quietly(`stay request ${requestId}`, async () => {
+    const stay = await db.farmStayRequest.findUnique({
+      where: { id: requestId },
+      select: {
+        requestNumber: true,
+        stayType: true,
+        guestCount: true,
+        checkIn: true,
+        checkOut: true,
+        mealsWanted: true,
+        guestName: true,
+        guestPhone: true,
+        guestEmail: true,
+        specialRequests: true,
+      },
+    });
+    if (!stay) throw new Error("Stay request not found");
+    await sendOwnerAlert(db, `owner-stay:${requestId}`, ownerStayRequest(stay), options);
   });
 }
 

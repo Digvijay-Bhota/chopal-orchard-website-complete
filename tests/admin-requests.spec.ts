@@ -1,7 +1,7 @@
 import { test, expect, Page } from "@playwright/test";
 import { signInAs } from "./helpers";
 
-// Tour bookings and wholesale enquiries. The APIs are stubbed, so no database is needed.
+// Tour bookings, wholesale enquiries and stay requests. The APIs are stubbed, so no database is needed.
 
 const booking = {
   id: "b1",
@@ -45,8 +45,24 @@ const enquiry = {
   createdAt: "2026-12-20T10:00:00.000Z",
 };
 
+const stay = {
+  id: "s1",
+  requestNumber: "CHP-STAY-000001",
+  guestName: "Test Guest",
+  guestEmail: "guest@example.com",
+  guestPhone: "098765 43210",
+  stayType: "HALL",
+  guestCount: 4,
+  checkIn: "2027-09-11T00:00:00.000Z",
+  checkOut: "2027-09-13T00:00:00.000Z",
+  mealsWanted: true,
+  specialRequests: "AVeryLongRequestWithoutAnySpacesToCheckThatItStillWrapsOnAPhone",
+  status: "REQUESTED",
+  createdAt: "2026-12-20T10:00:00.000Z",
+};
+
 /** Answers the list API and records what was asked and sent. */
-async function stub(page: Page, name: "bookings" | "enquiries", item: object, total = 45) {
+async function stub(page: Page, name: "bookings" | "enquiries" | "stays", item: object, total = 45) {
   const asked: Record<string, string>[] = [];
   const sent: unknown[] = [];
   const reply = { fail: "" };
@@ -167,6 +183,61 @@ test("wholesale enquiries: list, filter and status change", async ({ page }) => 
   await page.getByLabel("Update status").selectOption("QUOTE_SENT");
   await expect(card.locator(".badge")).toHaveText("Quote sent");
   expect(sent).toEqual([{ status: "QUOTE_SENT", from: "NEW" }]);
+});
+
+test("stay requests: list, filters, contact links and status changes", async ({ page }) => {
+  const { asked, sent, reply } = await stub(page, "stays", stay, 1);
+  await page.goto("/admin/stays");
+
+  await expect(page.getByText("1 stay request", { exact: true })).toBeVisible();
+  const card = page.locator("article");
+  for (const text of ["CHP-STAY-000001", "Test Guest", "11 Sep", "13 Sep", "Bed in the hall", "4", "Wanted"]) {
+    await expect(card).toContainText(text);
+  }
+  await expect(card.locator(".badge")).toHaveText("Requested");
+  await expect(page.getByRole("link", { name: "WhatsApp Test Guest" })).toHaveAttribute(
+    "href",
+    `https://wa.me/919876543210?text=${encodeURIComponent("Hello, this is Chopal Apple Orchard about your stay request CHP-STAY-000001.")}`
+  );
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+
+  // All nine sections fit, each label inside its own space.
+  const links = page.getByRole("navigation", { name: "Admin" }).getByRole("link");
+  await expect(links).toHaveCount(9);
+  for (const link of await links.all()) {
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect(await link.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await expect(links.filter({ hasText: "Stays" })).toHaveAttribute("aria-current", "page");
+
+  await page.getByLabel("Stay dates").selectOption("upcoming");
+  await expect.poll(() => asked.at(-1)).toEqual({ when: "upcoming" });
+
+  const select = page.getByLabel("Update status");
+  await expect(select.locator("option")).toHaveText(["Select next status…", "Confirmed", "Declined"]);
+  reply.fail = "This just changed. Refresh and try again.";
+  await select.selectOption("DECLINED");
+  await expect(page.getByText("This just changed. Refresh and try again.")).toBeVisible();
+  reply.fail = "";
+  await select.selectOption("CONFIRMED");
+  await expect(card.locator(".badge")).toHaveText("Confirmed");
+  await expect(select.locator("option")).toHaveText(["Select next status…", "Cancelled"]);
+  expect(sent).toEqual([
+    { status: "DECLINED", from: "REQUESTED" },
+    { status: "CONFIRMED", from: "REQUESTED" },
+  ]);
+});
+
+test("before the stays table exists, the page says which file to apply", async ({ page }) => {
+  const notice = "Stay requests are not set up in the database yet. Apply prisma/sql/004_farm_stay_requests.sql.";
+  await page.route("**/api/admin/stays", (route) =>
+    route.fulfill({ json: { items: [], total: 0, page: 1, pageSize: 20, notice } })
+  );
+  await page.goto("/admin/stays");
+  await expect(page.getByRole("status").filter({ hasText: "004_farm_stay_requests.sql" })).toHaveText(notice);
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await expect(page.getByText("No stay requests yet.")).toHaveCount(0);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
 
 test("empty lists and load errors read differently", async ({ page }) => {

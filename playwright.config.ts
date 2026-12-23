@@ -54,6 +54,8 @@ export default defineConfig({
       OPENWEATHERMAP_API_KEY: "",
       VISIT_REQUESTS_PAUSED: "",
       WHOLESALE_ENQUIRIES_PAUSED: "",
+      // Empty is closed. Build with it empty too: the home page is made then.
+      FARM_STAY_OPEN: "",
       BUSINESS_LEGAL_NAME: "",
       FSSAI_NUMBER: "",
       GSTIN: "",
