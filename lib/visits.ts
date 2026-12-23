@@ -43,7 +43,7 @@ const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 
 const requestSchema = z.object({
   guestName: text(2, 100),
-  guestEmail: z.string().trim().max(254).email(),
+  guestEmail: z.string().trim().max(254).pipe(z.email()),
   guestPhone: text(10, 25),
   visitDate: z.string(),
   guestsCount: z.number().int().min(1).max(TOUR_MAX_GUESTS),
@@ -72,7 +72,7 @@ export function visitDay(value: string) {
 /** Takes only the fields a visitor may set. Returns a message if one is not usable. */
 function readRequest(body: unknown, now: Date) {
   const parsed = requestSchema.safeParse(body);
-  if (!parsed.success) return MESSAGES[parsed.error.issues[0].path[0]] ?? "The request could not be read.";
+  if (!parsed.success) return MESSAGES[String(parsed.error.issues[0].path[0])] ?? "The request could not be read.";
   const { visitDate, ...rest } = parsed.data;
   const tourDate = visitDay(visitDate);
   if (!tourDate) return MESSAGES.visitDate;

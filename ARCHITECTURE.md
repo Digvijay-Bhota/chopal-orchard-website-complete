@@ -18,11 +18,14 @@ Next.js on Vercel
   ├─ Razorpay ─────────────── payments and webhook
   ├─ Resend ───────────────── order emails and owner alerts
   ├─ Upstash Redis ────────── rate limiting (optional)
-  ├─ OpenWeatherMap ───────── weather line, cached 10 minutes in the database
-  └─ SendGrid / Twilio ────── admin notifications API only (optional)
+  └─ OpenWeatherMap ───────── weather line, cached 10 minutes in the database
 ```
 
 Admin APIs also check for a signed-in administrator on the server.
+
+Every response carries the security headers set in `next.config.ts`. Its
+Content-Security-Policy lets the browser run and call only this site and
+Razorpay; images may come from any `https://` address.
 
 ---
 

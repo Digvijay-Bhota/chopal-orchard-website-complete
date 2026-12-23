@@ -9,7 +9,7 @@ export const normalizeBatchCode = (code: string) => code.trim().toUpperCase();
 const text = (label: string, max = 100) => {
   const required = `${label} is required`;
   return z
-    .string({ required_error: required, invalid_type_error: required })
+    .string({ error: required })
     .trim()
     .min(1, required)
     .max(max, `${label} is too long`);
@@ -30,7 +30,7 @@ const date = (label: string) =>
 const wholeNumber = (label: string, min: number, max: number) => {
   const message = `${label} must be a whole number from ${min} to ${max}`;
   return z
-    .number({ required_error: `${label} is required`, invalid_type_error: message })
+    .number({ error: (issue) => (issue.input === undefined ? `${label} is required` : message) })
     .int(message)
     .min(min, message)
     .max(max, message);
@@ -62,20 +62,26 @@ const batchInput = z.object(
       .optional(),
     pickedBy: names.optional(),
     coldStorageDays: wholeNumber("Cold storage days", 0, 3650).optional(),
+    // Not z.url(): it trims the link first, so one with a space in front would be let in.
     images: z
-      .array(z.string().url("Photo link is not a link").startsWith("https://", "Photo link must start with https://"))
+      .array(
+        z
+          .string()
+          .refine((link) => URL.canParse(link), "Photo link is not a link")
+          .startsWith("https://", "Photo link must start with https://")
+      )
       .max(20)
       .optional(),
     isVerified: z.boolean().optional(),
   },
-  { invalid_type_error: "Invalid batch details", required_error: "Invalid batch details" }
+  { error: "Invalid batch details" }
 );
 
 /** Checks the form. A refusal names the field to fix. */
 export function parseBatch(body: unknown, now: Date) {
   const parsed = batchInput.safeParse(body);
   if (!parsed.success) {
-    const { message, path } = parsed.error.errors[0];
+    const { message, path } = parsed.error.issues[0];
     throw new ChangeError(message, 400, path.length ? String(path[0]) : undefined);
   }
   const batch = parsed.data;

@@ -47,13 +47,9 @@ export default defineConfig({
       EMAIL_FROM: "Sample Shop <shop@example.test>",
       OWNER_ALERT_EMAIL: "owner@example.test",
       E2E_OUTBOX,
-      SENDGRID_API_KEY: "",
-      TWILIO_ACCOUNT_SID: "",
-      TWILIO_AUTH_TOKEN: "",
       UPSTASH_REDIS_REST_URL: "",
       UPSTASH_REDIS_REST_TOKEN: "",
       OPENWEATHERMAP_API_KEY: "",
-      CLOUDINARY_API_SECRET: "",
     },
   },
 });

@@ -214,7 +214,7 @@ export async function POST(request: NextRequest) {
   if (authError) return authError;
 
   const parsed = productInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return invalid(parsed.error.errors[0]?.message);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
 
   try {
     const product = await prisma.product.create({ data: parsed.data as Prisma.ProductUncheckedCreateInput });
@@ -233,7 +233,7 @@ export async function PUT(request: NextRequest) {
   if (typeof body?.id !== "string") return invalid("Product id is required");
 
   const parsed = productChanges.safeParse(body);
-  if (!parsed.success) return invalid(parsed.error.errors[0]?.message);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
 
   try {
     const product = await prisma.product.update({ where: { id: body.id }, data: parsed.data });

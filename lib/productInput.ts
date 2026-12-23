@@ -10,7 +10,7 @@ const optionalDate = z
 export const productInput = z.object({
   slug: z.string().trim().regex(SLUG, "Slug: lowercase letters, numbers and dashes"),
   name: z.string().trim().min(1, "Name is required").max(100),
-  variety: z.nativeEnum(AppleVariety),
+  variety: z.enum(AppleVariety),
   tagline: z.string().trim().min(1, "Tagline is required").max(200),
   description: z.string().trim().min(1, "Description is required").max(5000),
   shortDesc: z.string().trim().min(1, "Short description is required").max(500),
@@ -18,7 +18,15 @@ export const productInput = z.object({
   stockKg: z.number().min(0, "Stock cannot be negative").max(1000000),
   isAvailable: z.boolean().optional(),
   isPreOrder: z.boolean().optional(),
-  images: z.array(z.string().url().startsWith("https://", "Image link must start with https://")).optional(),
+  // Not z.url(): it trims the link first, so one with a space in front would be let in.
+  images: z
+    .array(
+      z
+        .string()
+        .refine((link) => URL.canParse(link), "Invalid url")
+        .startsWith("https://", "Image link must start with https://")
+    )
+    .optional(),
   harvestStart: optionalDate,
   harvestEnd: optionalDate,
   preOrderOpens: optionalDate,
