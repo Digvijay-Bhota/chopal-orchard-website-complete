@@ -48,6 +48,10 @@ weeks, so start them first.
       `CRON_SECRET`.
       Optional: `OPENWEATHERMAP_API_KEY`, `MAX_ORDER_KG`
       (see `.env.example`). Redeploy after changing any.
+- [ ] **Optional settings,** each explained where it says: `BUSINESS_LEGAL_NAME`,
+      `FSSAI_NUMBER`, `GSTIN`, `GRIEVANCE_NAME`, `GRIEVANCE_EMAIL` and
+      `GRIEVANCE_PHONE` (step 8); `VISIT_REQUESTS_PAUSED` and
+      `WHOLESALE_ENQUIRIES_PAUSED` ("Pausing sales").
 - [ ] **`NEXTAUTH_SECRET`** is long and random (`openssl rand -base64 32`), and
       not used anywhere else.
 - [ ] **`CRON_SECRET`** is another such value (`openssl rand -base64 32`). Set it
@@ -144,21 +148,51 @@ weeks, so start them first.
       inside and outside the area at checkout.
 - [ ] **Visit price** and daily guest limit in `lib/tour.ts`; farm stay prices in
       `components/FarmStay.tsx`; phone, address and social links in `lib/site.ts`.
-- [ ] **Remove sample and test data:** products, batches, orders, visit requests,
-      enquiries, reviews and email log rows. Admin can delete only reviews and
-      unused products, so do the rest in the database, after a backup.
-      *Check:* the admin lists and dashboard show nothing made up.
+- [ ] **Remove sample and test data.** Orders, visit requests, wholesale
+      enquiries, reviews, email log rows and batches are removed with a script on
+      your computer; products are removed in admin.
+  1. **Back up** the database.
+  2. Set `DATABASE_URL` in the shell to the live database and **list**. Choose
+     the day: everything made before it (from midnight in India) is listed, and
+     today is the latest you can give. This changes nothing.
+
+         npm run clean:test-data -- --before YYYY-MM-DD
+
+  3. **Check** the database host and name it prints (and, on the Supabase
+     pooler, the project id, which is in your dashboard's address), and every
+     row. It cannot tell test data from real.
+     - `--only orders,visits,enquiries,reviews,emails` takes some of these only.
+     - A harvest batch is removed only when named: `--batch CODE`, once for
+       each. It is not held to the day. `--only batches` takes named ones alone.
+     - Paid orders are listed apart and kept. `--include-paid` deletes them and
+       their refund records too: only if every one was a test payment.
+     - An order still waiting for payment is never deleted.
+     - Email log rows are listed with the rest, including those about orders you
+       keep. Without its row, an email can be sent again if the same thing
+       happens again (a repeated payment notice, say). Leave `emails` out of
+       `--only` to keep them.
+  4. Run the same command with `--confirm-delete` added. It lists again, then
+     deletes those rows. Stock is not changed: correct it in admin.
+
+     *Check:* the admin lists and dashboard show nothing made up.
 
 ## 8. Legal (for the owner to confirm with a professional)
 
 These are things to check, not legal advice.
 
-- [ ] FSSAI registration or licence for selling food, and where to show its number.
+- [ ] FSSAI registration or licence for selling food, and where to show its
+      number. Set `FSSAI_NUMBER` (14 digits) to show it in the footer and on the
+      contact page.
 - [ ] GST: whether to register, charge tax and issue invoices. The site adds no
-      tax and makes no invoice, only a packing slip.
+      tax and makes no invoice, only a packing slip. `GSTIN` shows your number in
+      the same two places; it does not add tax.
 - [ ] Business identity and grievance contact that Indian e-commerce rules ask
-      sites to show (legal name, address, a grievance officer). The site does not
-      show all of these now.
+      sites to show (legal name, address, a grievance officer). The address is on
+      the site. Set `BUSINESS_LEGAL_NAME` for the footer and contact page, and
+      `GRIEVANCE_NAME` with `GRIEVANCE_EMAIL` or `GRIEVANCE_PHONE` (or both) for
+      the contact page. Redeploy, then open both pages: nothing is shown for a
+      setting that is empty or badly written, and the build log names the latter
+      (`[BUSINESS_DETAILS]`).
 - [ ] Review the privacy, terms, shipping, refund and contact pages, including the
       refund time limits, the courts named in the terms and data protection
       duties. These pages are left out of the sitemap; add them once approved.
@@ -195,5 +229,11 @@ In the first days, each day:
 In `/admin/products`, press **Turn off** on each product. The shop shows "Not
 available" and no new payment can start. A payment window already open can still
 be paid for up to 15 minutes, so check for late orders. Visit requests,
-wholesale enquiries and WhatsApp messages stay open; the admin has no switch for
-them.
+wholesale enquiries and WhatsApp messages stay open.
+
+To pause the forms, set `VISIT_REQUESTS_PAUSED` or `WHOLESALE_ENQUIRIES_PAUSED`
+to `true` in Vercel and **redeploy**: nothing changes until then. The home page
+keeps the section, with a WhatsApp link in place of the form, and the server
+refuses new requests. Bookings already made can still be managed in admin. To
+open again, remove the setting (or set `false`) and redeploy. Any other value
+also pauses. The admin has no switch for this.

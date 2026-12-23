@@ -46,6 +46,7 @@ app/
 ├── layout.tsx, metadata.ts, sitemap.ts, robots.ts
 components/               # Page sections; shop/ and admin/ subfolders
 lib/                      # Database, orders, payments, validation, email
+scripts/                  # Test data clean-up, run by hand
 prisma/                   # schema.prisma, seed.ts, sql/
 tests/                    # Playwright browser tests
 unit/                     # Unit tests
@@ -87,6 +88,12 @@ when `RESEND_API_KEY` or `OWNER_ALERT_EMAIL` is missing, are listed at
 `/admin/emails` to send again.
 
 Apples sell in 5 kg and 10 kg boxes. `MAX_ORDER_KG` (default 50) limits one online order.
+
+Optional settings pause the visit and wholesale forms, and show the legal name,
+FSSAI number, GSTIN and grievance contact. Nothing is shown for one that is not set.
+
+`npm run clean:test-data -- --before YYYY-MM-DD` lists test data to remove
+before going live; see [GO_LIVE.md](GO_LIVE.md) before deleting anything.
 
 Create the admin login with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters)
 set in the shell, then `npm run db:seed`.
