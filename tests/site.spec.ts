@@ -19,6 +19,17 @@ test("every public page has its own title and fits the screen", async ({ page })
   expect(titles.size).toBe(7);
 });
 
+test("privacy and terms cover what the shop does", async ({ page }) => {
+  await page.goto("/privacy");
+  for (const topic of [/review/i, /saved apples/i, /visit request/i, /analytics/i, /email/i]) {
+    await expect(page.locator("main")).toContainText(topic);
+  }
+  await page.goto("/terms");
+  for (const topic of [/review/i, /visit request/i]) {
+    await expect(page.locator("main")).toContainText(topic);
+  }
+});
+
 test("home sections are in order", async ({ page }) => {
   await page.goto("/");
   const ids = await page.locator("main > section[id]").evaluateAll((nodes) => nodes.map((n) => n.id));

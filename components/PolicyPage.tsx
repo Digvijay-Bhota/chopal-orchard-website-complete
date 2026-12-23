@@ -3,11 +3,20 @@ import type { ReactNode } from "react";
 import { whatsappLink } from "@/lib/site";
 
 /** Shared layout for the contact and policy pages. */
-export default function PolicyPage({ title, children }: { title: string; children: ReactNode }) {
+export default function PolicyPage({
+  title,
+  updated = "22 December 2026",
+  children,
+}: {
+  title: string;
+  /** When this page's text last changed. Give it on a page you edit. */
+  updated?: string;
+  children: ReactNode;
+}) {
   return (
     <main className="wrap section max-w-2xl space-y-4 leading-relaxed text-mist-800">
       <h1 className="page-title">{title}</h1>
-      <p className="text-sm text-mist-600">Last updated: 22 December 2026</p>
+      <p className="text-sm text-mist-600">Last updated: {updated}</p>
       {children}
       <p>
         Questions?{" "}

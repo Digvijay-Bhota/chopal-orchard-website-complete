@@ -69,34 +69,14 @@ npm install
 
 ### 2. Environment Setup
 
-Create `.env.local`:
-
-```env
-# ── Database ──
-DATABASE_URL="postgresql://postgres:[password]@db.[project].supabase.co:5432/postgres"
-DIRECT_URL="postgresql://postgres:[password]@db.[project].supabase.co:5432/postgres"
-
-# ── Redis (Upstash, optional) ──
-UPSTASH_REDIS_REST_URL="https://[name].upstash.io"
-UPSTASH_REDIS_REST_TOKEN="..."
-
-# ── Razorpay ──
-RAZORPAY_KEY_ID="rzp_test_..."
-RAZORPAY_KEY_SECRET="..."
-RAZORPAY_WEBHOOK_SECRET="..."
-
-# ── Resend (order emails and owner alerts) ──
-RESEND_API_KEY="re_..."
-EMAIL_FROM="Your Shop <orders@your-domain>"
-OWNER_ALERT_EMAIL="you@your-domain"
-
-# ── Weather ──
-OPENWEATHERMAP_API_KEY="..."
-
-# ── Auth ──
-NEXTAUTH_URL="https://chopalorchard.com"
-NEXTAUTH_SECRET="..."
+```bash
+cp .env.example .env.local
 ```
+
+[`.env.example`](.env.example) names every variable the code reads and says
+which are required. The app reads `.env.local`. Prisma commands (`db:push`,
+`db:seed`) do not: give them `DATABASE_URL` and `DIRECT_URL` in `.env` or the
+shell.
 
 `EMAIL_FROM` must be a sender on a domain verified in Resend. Without it
 customers will not receive email.
@@ -109,7 +89,7 @@ when `RESEND_API_KEY` or `OWNER_ALERT_EMAIL` is missing, are listed at
 Apples sell in 5 kg and 10 kg boxes. `MAX_ORDER_KG` (default 50) limits one online order.
 
 Create the admin login with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters)
-set, then `npm run db:seed`.
+set in the shell, then `npm run db:seed`.
 
 SQL changes for existing databases are in `prisma/sql/`; apply them by hand
 before deploying the code that needs them.
@@ -159,6 +139,8 @@ GitHub Actions runs the same checks on every pull request and on pushes to
 
 ## 🌐 Deployment (Vercel + Supabase)
 
+Before taking real orders, follow [GO_LIVE.md](GO_LIVE.md).
+
 ### Vercel Setup
 
 1. **Connect Repository** in the Vercel dashboard. Pushes to `main` deploy to
@@ -166,7 +148,7 @@ GitHub Actions runs the same checks on every pull request and on pushes to
 
 2. **Configure Environment Variables**
    - Go to Vercel Dashboard → Project Settings → Environment Variables
-   - Add all variables from `.env.local`
+   - Add the variables named in `.env.example` (not `ADMIN_EMAIL` or `ADMIN_PASSWORD`)
 
 3. **Analytics** (optional): Vercel Analytics and Speed Insights
 
