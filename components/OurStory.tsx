@@ -13,7 +13,11 @@ export default function OurStory() {
           </p>
           <p>
             Royal Delicious is still most of what we grow, and some old trees are now grafted with newer varieties from
-            Italy. We are in Chopal, at about 2,068 metres. The work runs all year, and we pick by hand.
+            Italy.
+          </p>
+          <p>
+            We are in Chopal. Nanu&apos;s orchard is at about 2,068 metres, and the trees at our home are higher up, at
+            about 2,300 metres. The work runs all year, and we pick by hand.
           </p>
         </div>
       </div>
