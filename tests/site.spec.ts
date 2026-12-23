@@ -133,3 +133,17 @@ test("a shop apple without its own photo shows the variety photo, with credit", 
   await expect(shop.getByRole("link", { name: "Ivar Leidus" })).toBeVisible();
   await expect(shop.getByRole("link", { name: "CC BY-SA 4.0" })).toBeVisible();
 });
+
+test("a variety with no photo of its own says which apple its stand-in shows", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.locator("#varieties").getByRole("listitem");
+  for (const [name, shown] of [
+    ["Chinese Golden", "Golden Delicious"],
+    ["Super Chief", "Red Chief"],
+    ["Scarlet Spur", "Oregon Spur"],
+  ]) {
+    const card = cards.filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect(card.getByText(`Photo shows ${shown}, not ${name}.`)).toBeVisible();
+    await expect(card.getByRole("button", { name: `See larger: ${shown} apples` })).toBeVisible();
+  }
+});

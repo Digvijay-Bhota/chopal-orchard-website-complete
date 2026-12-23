@@ -2,7 +2,8 @@
  * The apple varieties we grow, with a free photo of each where one exists.
  * The photos are from Wikimedia Commons and show the variety, not our own fruit.
  * Wherever one is shown, its credit and licence link must be shown with it.
- * A variety with no free photo has none, instead of borrowing another variety's.
+ * A variety with no free photo of its own borrows a similar apple's, marked with
+ * `standIn`. Wherever it is shown, the page must say which apple it really is.
  * `key` is the variety as stored on a product.
  */
 
@@ -21,12 +22,13 @@ export type Commons = {
   licence: keyof typeof LICENCES;
   large?: string; // only when the original is narrower than 960px
   fit?: string; // how the photo sits in the card when cropping would cut the apple
+  standIn?: string; // the apple really shown, when it is not this variety
 };
 
 export const thumb = ({ path, file }: Commons, width: 500 | 960) =>
   `https://thumb.wikimedia.org/wikipedia/commons/thumb/${path}/${file}/${width}px-${file}`;
 
-export const VARIETIES: { key: string; name: string; photo?: Commons }[] = [
+const VARIETY_LIST: { key: string; name: string; photo?: Commons }[] = [
   {
     key: "ROYAL_DELICIOUS",
     name: "Royal Delicious",
@@ -90,6 +92,18 @@ export const VARIETIES: { key: string; name: string; photo?: Commons }[] = [
     },
   },
 ];
+
+/** Until there is a photo of these, each borrows the photo of the apple named here. */
+const STAND_INS: Record<string, string> = {
+  CHINESE_GOLDEN: "GOLDEN_DELICIOUS",
+  SUPER_CHIEF: "RED_CHIEF",
+  SCARLET_SPUR: "OREGON_SPUR",
+};
+
+export const VARIETIES = VARIETY_LIST.map((variety) => {
+  const lender = VARIETY_LIST.find((other) => other.key === STAND_INS[variety.key]);
+  return variety.photo || !lender?.photo ? variety : { ...variety, photo: { ...lender.photo, standIn: lender.name } };
+});
 
 /** The reference photo for a product's variety, if there is one. */
 export const varietyPhoto = (key?: string) => VARIETIES.find((variety) => variety.key === key)?.photo;

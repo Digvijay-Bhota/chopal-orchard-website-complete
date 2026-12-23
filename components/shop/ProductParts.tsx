@@ -22,7 +22,7 @@ export function ProductPhoto({ product, eager }: { product: Product; eager?: boo
         height={600}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
-        alt={`${product.name} apples`}
+        alt={`${reference.standIn ?? product.name} apples`}
         className={`aspect-[4/3] h-auto w-full ${reference.fit ?? "object-cover"}`}
       />
     );
@@ -55,7 +55,11 @@ export function ReferencePhotoNote({ product }: { product: Product }) {
   if (!reference) return null;
   return (
     <div className="px-3 pt-2">
-      <p className="text-xs text-mist-600">Shows the variety, not our own fruit.</p>
+      <p className="text-xs text-mist-600">
+        {reference.standIn
+          ? `Photo shows ${reference.standIn}, not ${product.name}, and not our own fruit.`
+          : "Shows the variety, not our own fruit."}
+      </p>
       <PhotoCredit photo={reference} />
     </div>
   );

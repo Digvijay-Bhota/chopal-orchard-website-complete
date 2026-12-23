@@ -11,8 +11,8 @@ export default function Varieties() {
         <p className="eyebrow">Our apples</p>
         <h2 className="section-title">Varieties we grow</h2>
         <p className="lead">
-          These photos show what each variety looks like. They are not photos of our own fruit. Tap one to see it
-          larger.
+          These photos are not of our own fruit. Where we have no photo of a variety yet, the card shows a similar apple
+          and says which. Tap one to see it larger.
         </p>
         <ul className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {VARIETIES.map(({ name, photo }) => (
@@ -21,7 +21,7 @@ export default function Varieties() {
                 <ZoomablePhoto
                   src={thumb(photo, 500)}
                   large={photo.large ?? thumb(photo, 960)}
-                  alt={`${name} apples`}
+                  alt={`${photo.standIn ?? name} apples`}
                   loading="lazy"
                   className={`aspect-[4/3] w-full ${photo.fit ?? "object-cover"}`}
                 />
@@ -32,6 +32,11 @@ export default function Varieties() {
               )}
               <div className="p-3">
                 <h3 className="font-semibold text-mist-900">{name}</h3>
+                {photo?.standIn && (
+                  <p className="mt-1 text-xs text-mist-600">
+                    Photo shows {photo.standIn}, not {name}.
+                  </p>
+                )}
                 {photo && <PhotoCredit photo={photo} className="mt-1" />}
               </div>
             </li>
