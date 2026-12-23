@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { finalizePaidOrder } from "@/lib/orders";
-import { sendOrderConfirmationEmail } from "@/lib/email";
+import { emailAfterPayment } from "@/lib/emailEvents";
 
 // ==================================================
 // POST — Razorpay Webhook
@@ -486,6 +486,9 @@ export async function POST(
 
     const result = await finalizePaidOrder(prisma, order.id, razorpayOrderId, razorpayPaymentId);
 
+    // Sent after the answer, so an email can neither delay nor fail the webhook.
+    after(() => emailAfterPayment(prisma, result, razorpayPaymentId));
+
     if (result.outcome === "duplicate_payment") {
       console.error("[DUPLICATE_PAYMENT_NEEDS_REFUND]", {
         orderNumber: result.order.orderNumber,
@@ -503,52 +506,8 @@ export async function POST(
       return NextResponse.json({ success: true, message: "Recorded for refund" });
     }
 
-    if (
-      result.outcome === "paid"
-    ) {
-      const completedOrder =
-        result.order;
-
-      if (
-        completedOrder.guestEmail
-      ) {
-        try {
-          await sendOrderConfirmationEmail(
-            {
-              toEmail:
-                completedOrder.guestEmail,
-
-              customerName:
-                completedOrder.guestName ||
-                "Valued Customer",
-
-              orderNumber:
-                completedOrder.orderNumber,
-
-              amountPaid:
-                Number(
-                  completedOrder.total
-                ),
-            }
-          );
-        } catch (emailError) {
-          // Payment is already successfully processed.
-          // Do not make Razorpay retry the webhook merely
-          // because email delivery failed.
-          console.error(
-            "[WEBHOOK_CONFIRMATION_EMAIL_FAILED]",
-            emailError
-          );
-        }
-      } else {
-        console.warn(
-          `[WEBHOOK_EMAIL_SKIPPED] No customer email for order ${completedOrder.orderNumber}`
-        );
-      }
-    }
-
     // --------------------------------------------------
-    // 17. Successful webhook response
+    // 16. Successful webhook response
     // --------------------------------------------------
 
     if (

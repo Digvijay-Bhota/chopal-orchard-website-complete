@@ -29,11 +29,11 @@ function CountLink({ label, count, href }: { label: string; count: number; href:
 
 /** What the admin has to act on, shown before any figures. */
 export default function NeedsAttention({ data }: { data: Dashboard }) {
-  const { toShip, refunds, newEnquiries, upcomingTours } = data;
+  const { toShip, refunds, newEnquiries, upcomingTours, failedEmails } = data;
   return (
     <section className="card" aria-labelledby="attention">
       <h2 id="attention" className="text-lg">Needs attention</h2>
-      {toShip.count + refunds.count + newEnquiries === 0 ? (
+      {toShip.count + refunds.count + newEnquiries + failedEmails === 0 ? (
         <p className="notice-success mt-3">Nothing needs attention.</p>
       ) : (
         <>
@@ -49,6 +49,7 @@ export default function NeedsAttention({ data }: { data: Dashboard }) {
           </AttentionList>
         </>
       )}
+      <CountLink label="Emails that failed or need checking" count={failedEmails} href="/admin/emails" />
       <CountLink label="New wholesale enquiries" count={newEnquiries} href="/admin/enquiries?status=NEW" />
       <CountLink label="Upcoming booked tours" count={upcomingTours} href="/admin/bookings?status=CONFIRMED&when=upcoming" />
       <Link href="/admin/orders" className="btn-outline mt-3 w-full sm:w-auto">

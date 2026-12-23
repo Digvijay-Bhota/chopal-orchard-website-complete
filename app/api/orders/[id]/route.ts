@@ -1,14 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import {
   OrderStatus,
   PaymentStatus,
 } from "@prisma/client";
-import {
-  sendOrderShippedEmail,
-  sendOrderDeliveredEmail,
-} from "@/lib/email";
+import { emailOrderStatus } from "@/lib/emailEvents";
 
 type RouteContext = {
   params: Promise<{
@@ -369,88 +366,14 @@ export async function PATCH(
       });
 
     // --------------------------------------------------
-    // 7. Send status-based customer emails
-    // --------------------------------------------------
-
-    // --------------------------------------------------
-    // SHIPPED → Send shipping email
+    // 7. Email the customer, after the answer
     // --------------------------------------------------
 
     if (
-      newStatus ===
-        OrderStatus.SHIPPED &&
-      currentStatus !==
-        OrderStatus.SHIPPED
+      newStatus !== currentStatus &&
+      (newStatus === OrderStatus.SHIPPED || newStatus === OrderStatus.DELIVERED)
     ) {
-      if (
-        updatedOrder.guestEmail
-      ) {
-        await sendOrderShippedEmail({
-          toEmail:
-            updatedOrder.guestEmail,
-
-          customerName:
-            updatedOrder.guestName ||
-            updatedOrder.shippingName ||
-            "Valued Customer",
-
-          orderNumber:
-            updatedOrder.orderNumber,
-
-          trackingNumber:
-            updatedOrder.trackingNumber,
-
-          trackingUrl:
-            updatedOrder.trackingUrl,
-
-          deliveryDate:
-            updatedOrder.deliveryDate,
-        });
-      } else {
-        console.warn(
-          "[SHIPPING_EMAIL_SKIPPED] Order has no customer email:",
-          updatedOrder.orderNumber
-        );
-      }
-    }
-
-    // --------------------------------------------------
-    // DELIVERED → Send delivered email
-    // --------------------------------------------------
-
-    if (
-      newStatus ===
-        OrderStatus.DELIVERED &&
-      currentStatus !==
-        OrderStatus.DELIVERED
-    ) {
-      if (
-        updatedOrder.guestEmail
-      ) {
-        await sendOrderDeliveredEmail({
-          toEmail:
-            updatedOrder.guestEmail,
-
-          customerName:
-            updatedOrder.guestName ||
-            updatedOrder.shippingName ||
-            "Valued Customer",
-
-          orderNumber:
-            updatedOrder.orderNumber,
-
-          deliveryDate:
-            updatedOrder.deliveryDate,
-
-          trackingNumber:
-            updatedOrder.trackingNumber,
-        });
-      } else {
-        console.warn(
-          "[DELIVERED_EMAIL_SKIPPED] Order has no customer email:",
-          updatedOrder.orderNumber
-        );
-      }
+      after(() => emailOrderStatus(prisma, updatedOrder, newStatus));
     }
 
     // --------------------------------------------------

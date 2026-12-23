@@ -7,6 +7,7 @@ import {
 } from "@prisma/client";
 import { BOX_SIZES_KG } from "./boxes";
 import { PERIODS, type Period } from "./dashboardChart";
+import { problemEmails } from "./emailProblems";
 
 /** The default largest single order, so less than this cannot fill one. */
 export const LOW_STOCK_KG = 50;
@@ -78,7 +79,7 @@ function topProducts(items: SoldItem[]) {
 
 /** Everything the admin dashboard shows. Days are India days. */
 export async function loadDashboard(
-  db: Pick<PrismaClient, "order" | "product" | "b2BInquiry" | "tourBooking">,
+  db: Pick<PrismaClient, "order" | "product" | "b2BInquiry" | "tourBooking" | "notificationLog">,
   now: Date
 ) {
   // Midnight UTC of today's India date, used to count calendar days.
@@ -99,6 +100,7 @@ export async function loadDashboard(
     recent,
     newEnquiries,
     upcomingTours,
+    failedEmails,
   ] = await Promise.all([
     // There is no "paid at" column. Unpaid orders expire quickly, so the order date is close.
     db.order.findMany({
@@ -133,6 +135,7 @@ export async function loadDashboard(
     db.b2BInquiry.count({ where: { status: InquiryStatus.NEW } }),
     // Tour dates are stored as UTC midnight of the calendar day.
     db.tourBooking.count({ where: { status: BookingStatus.CONFIRMED, tourDate: { gte: new Date(today) } } }),
+    db.notificationLog.count({ where: problemEmails(now) }),
   ]);
 
   const countOrders = (matches: (group: (typeof groups)[number]) => boolean) =>
@@ -182,6 +185,7 @@ export async function loadDashboard(
     },
     newEnquiries,
     upcomingTours,
+    failedEmails,
     lowStockKg: LOW_STOCK_KG,
     lowStock: lowStock.map((product) => ({
       id: product.id,

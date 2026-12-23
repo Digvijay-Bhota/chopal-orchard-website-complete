@@ -16,7 +16,7 @@ Next.js on Vercel
         │
   ├─ PostgreSQL via Prisma ── products, batches, orders, bookings, enquiries, reviews, users
   ├─ Razorpay ─────────────── payments and webhook
-  ├─ Resend ───────────────── order emails
+  ├─ Resend ───────────────── order emails and owner alerts
   ├─ Upstash Redis ────────── rate limiting (optional)
   ├─ OpenWeatherMap ───────── weather line, cached 10 minutes in the database
   └─ SendGrid / Twilio ────── admin notifications API only (optional)
@@ -38,7 +38,8 @@ Admin APIs also check for a signed-in administrator on the server.
    the payment; whichever arrives first records it
 5. Stock is taken and the order becomes PROCESSING. If it cannot be fulfilled
    it is cancelled and marked "refund required" (refunds are made by hand)
-6. A confirmation email is sent through Resend
+6. After the response, the buyer gets a confirmation and the owner an alert.
+   Money that needs refunding (no stock, or a second payment) alerts the owner
 7. Customer follows the order at /track with order number and phone
 ```
 
@@ -64,8 +65,25 @@ Admin APIs also check for a signed-in administrator on the server.
    A visit date cannot be before today in India, and a day holds 10 guests
    across bookings that are not cancelled (counted under a per-date lock,
    also when an admin reopens a cancelled booking)
-3. Admin lists, filters and updates it, and calls or messages the person
-   (nothing is sent or charged automatically)
+3. The owner is emailed to call the person. Nothing is sent to the visitor and
+   nothing is charged
+4. Admin lists, filters and updates it, and calls or messages the person
+```
+
+---
+
+## Data Flow: Email
+
+```
+1. A paid order (verify route or webhook), a status change to shipped or
+   delivered, a visit request or a wholesale enquiry is saved and answered
+2. Then (next/server after()) each email is written to notification_logs as
+   PENDING. Its id is made from what it is about, such as owner-order:<orderId>,
+   so the same email cannot be sent twice
+3. It is sent through Resend with a 10 second limit and an idempotency key, and
+   the row becomes SENT or FAILED. A failed email never fails the order or request
+4. /admin/emails lists failed ones, and ones still PENDING after 10 minutes
+   (not known if sent), with a "Send again" button
 ```
 
 ---
@@ -95,7 +113,7 @@ Admin APIs also check for a signed-in administrator on the server.
 | **Database**  | Supabase PostgreSQL         | Primary data store               |
 | **Cache**     | Upstash Redis               | Rate limiting                    |
 | **Payments**  | Razorpay                    | Online payment                   |
-| **Email**     | Resend                      | Order emails                     |
+| **Email**     | Resend                      | Order emails and owner alerts    |
 | **Weather**   | OpenWeatherMap              | Current weather in Chopal        |
 | **Auth**      | NextAuth.js (email, password) | Admin sign-in                  |
 | **Analytics** | Vercel Analytics, Speed Insights | Traffic and performance     |

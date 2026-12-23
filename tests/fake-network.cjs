@@ -1,5 +1,6 @@
 // Preloaded into the browser-test server only (see playwright.config.ts).
-// The server cannot reach the network: Razorpay is answered here and everything else is refused.
+// The server cannot reach the network: Razorpay and Resend are answered here and everything else is refused.
+const fs = require("node:fs");
 const http = require("node:http");
 const https = require("node:https");
 
@@ -30,9 +31,28 @@ https.request = (options, callback) => {
   return http.request({ ...options, ...local }, callback);
 };
 
+/**
+ * Stands in for Resend. Each email posted is written to the outbox file, which the tests read. An email
+ * with "fail-once-" anywhere in it is refused the first time it is posted.
+ */
+const refused = new Set();
+function resend(path, init) {
+  if (path !== "/emails" || init?.method !== "POST") throw new Error("Not faked");
+  const key = new Headers(init.headers).get("idempotency-key");
+  const { to, subject, html } = JSON.parse(init.body);
+  const refuse = html.includes("fail-once-") && !refused.has(key);
+  if (refuse) refused.add(key);
+  fs.appendFileSync(process.env.E2E_OUTBOX, `${JSON.stringify({ key, to, subject, html, delivered: !refuse })}\n`);
+  return Response.json(
+    refuse ? { name: "validation_error", statusCode: 422, message: "Sample refusal" } : { id: "sample-email" },
+    { status: refuse ? 422 : 200 }
+  );
+}
+
 const fetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
-  const { hostname } = new URL(input?.url ?? input);
+  const { hostname, pathname } = new URL(input?.url ?? input);
+  if (hostname === "api.resend.com") return resend(pathname, init);
   if (hostname !== "localhost" && hostname !== "127.0.0.1") throw new Error("Browser tests may not reach the network");
   return fetch(input, init);
 };
