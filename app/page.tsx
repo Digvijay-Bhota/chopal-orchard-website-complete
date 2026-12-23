@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import HeroSection from "@/components/HeroSection";
 import AppleShowcase from "@/components/AppleShowcase";
 import HowItWorks from "@/components/HowItWorks";
+import OurStory from "@/components/OurStory";
 import Orchard from "@/components/Orchard";
 import Varieties from "@/components/Varieties";
 import EcoTourismBooking from "@/components/EcoTourismBooking";
@@ -24,6 +25,7 @@ export default function Home() {
       <HeroSection />
       <AppleShowcase />
       <HowItWorks />
+      <OurStory />
       <Orchard />
       <Varieties />
       <EcoTourismBooking paused={visitsPaused()} />
