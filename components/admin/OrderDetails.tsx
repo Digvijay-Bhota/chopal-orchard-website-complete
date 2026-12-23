@@ -6,6 +6,7 @@ import Field from "@/components/Field";
 import { rupees } from "@/lib/format";
 import { telHref, whatsappHref } from "@/lib/phone";
 import { OrderSummary, type Order } from "./OrderSummary";
+import RefundActions from "./RefundActions";
 
 const deliveryFields = (order: Order) => ({
   deliveryDate: order.deliveryDate?.slice(0, 10) ?? "",
@@ -14,7 +15,7 @@ const deliveryFields = (order: Order) => ({
   notes: order.notes ?? "",
 });
 
-/** One order in full: refund, address, items and delivery form. */
+/** One order in full: address, items, delivery form, cancelling and refunds. */
 export default function OrderDetails({
   order,
   statusSelect,
@@ -59,11 +60,6 @@ export default function OrderDetails({
     }
   }
 
-  function markRefundDone() {
-    if (!window.confirm("Have you already made this refund in Razorpay?")) return;
-    send(`/api/orders/${order.id}`, { refundDone: true }, "Could not record the refund.");
-  }
-
   async function saveDelivery() {
     setSaving(true);
     const saved = await send(
@@ -90,11 +86,6 @@ export default function OrderDetails({
 
       <section className="card mt-4">
         <OrderSummary order={order} />
-        {order.refundRequired && (
-          <button type="button" className="btn-danger mt-3 w-full" onClick={markRefundDone}>
-            Mark refund done
-          </button>
-        )}
         {statusSelect}
         {/* A new tab, so this screen stays as it is while you print. */}
         <Link href={`/admin/orders/${order.id}/slip`} target="_blank" className="btn-outline mt-3 w-full">
@@ -178,6 +169,8 @@ export default function OrderDetails({
           {saving ? "Saving…" : "Save delivery information"}
         </button>
       </form>
+
+      <RefundActions order={order} onChange={onChange} />
     </main>
   );
 }

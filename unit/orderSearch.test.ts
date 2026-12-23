@@ -18,6 +18,7 @@ function fakeDb({ ids = [] as string[], orders = [] as object[], total = 0 } = {
   const raw: { sql: string; values: unknown[] }[] = [];
   const found: any[] = [];
   const db: any = {
+    orderRefund: { findMany: async () => [] },
     $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
       raw.push({ sql: strings.join("?"), values });
       return ids.map((id) => ({ id }));

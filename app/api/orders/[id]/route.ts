@@ -117,28 +117,6 @@ export async function PATCH(
     const body =
       await request.json();
 
-    // Admin confirms a refund already made in the Razorpay dashboard.
-    if (body.refundDone === true) {
-      const flagged = await prisma.order.findUnique({ where: { id: orderId } });
-      if (!flagged?.refundRequired) {
-        return NextResponse.json({ error: "No refund is pending on this order" }, { status: 409 });
-      }
-      const refunded = await prisma.order.update({
-        where: { id: orderId },
-        data: {
-          refundRequired: false,
-          // A duplicate payment leaves the good order as it is.
-          ...(flagged.status === OrderStatus.CANCELLED
-            ? { status: OrderStatus.REFUNDED, paymentStatus: PaymentStatus.REFUNDED }
-            : {}),
-        },
-        include: {
-          items: { include: { product: { select: { id: true, name: true, variety: true } } } },
-        },
-      });
-      return NextResponse.json({ success: true, message: "Refund recorded", order: refunded });
-    }
-
     const requestedStatus =
       body.status;
 
@@ -200,7 +178,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            "A completed-payment order cannot be cancelled from this screen. Process a refund first.",
+            "This order is paid. Use “Cancel order” in the order details.",
         },
         { status: 400 }
       );

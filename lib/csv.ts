@@ -1,6 +1,7 @@
 import { indiaDate } from "./dashboard";
 import type { loadOrderExport } from "./orderSearch";
 import { statusLabel } from "./orderStatus";
+import { toPaise } from "./refunds";
 
 function csvCell(value: string | number) {
   if (typeof value === "number") return String(value);
@@ -30,6 +31,7 @@ const HEADINGS = [
   "Items",
   "Total kg",
   "Total",
+  "Refunded",
   "Payment status",
   "Order status",
   "Refund required",
@@ -51,6 +53,8 @@ export function ordersCsv(orders: Awaited<ReturnType<typeof loadOrderExport>>) {
     // Added in hundredths, so there is no decimal drift.
     order.items.reduce((sum, item) => sum + Math.round(Number(item.quantityKg) * 100), 0) / 100,
     Number(order.total),
+    // Out of the total, so a second payment's refund is left out.
+    order.refunds.reduce((sum, refund) => sum + (refund.extraPayment ? 0 : toPaise(refund.amount)), 0) / 100,
     order.paymentStatus,
     statusLabel(order.status),
     order.refundRequired ? "Yes" : "No",

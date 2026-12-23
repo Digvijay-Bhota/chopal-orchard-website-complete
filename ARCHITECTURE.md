@@ -40,7 +40,7 @@ Razorpay; images may come from any `https://` address.
 4. /api/payment/verify (browser) and /api/payment/webhook (Razorpay) confirm
    the payment; whichever arrives first records it
 5. Stock is taken and the order becomes PROCESSING. If it cannot be fulfilled
-   it is cancelled and marked "refund required" (refunds are made by hand)
+   it is cancelled and marked "refund required" (see below)
 6. After the response, the buyer gets a confirmation and the owner an alert.
    Money that needs refunding (no stock, or a second payment) alerts the owner
 7. Customer follows the order at /track with order number and phone.
@@ -49,6 +49,29 @@ Razorpay; images may come from any `https://` address.
    tracking need the order's phone number (POST /api/orders/[id]/details),
    which shares the per-order guess limit with /track and reviews
 ```
+
+---
+
+## Data Flow: Cancelling and Refunds
+
+Refunds are made by hand in Razorpay. The site only records them: it never calls
+Razorpay for this.
+
+```
+1. Admin cancels a paid order that has not left (POST
+   /api/admin/orders/[id]/cancel). In one transaction, under the order's row
+   lock, it becomes CANCELLED and "refund required", and its apples go back in
+   stock if asked
+2. Admin records a refund with its reference (POST
+   /api/admin/orders/[id]/refund). order_refunds holds one row per refund, with
+   a reference used only once. When the rows reach the order total, the order
+   becomes REFUNDED. A second payment's refund is marked as extra and leaves the
+   order as it is
+3. Sales totals are paid order totals less their part refunds
+```
+
+The `order_refunds` table comes from `prisma/sql/003_order_refunds.sql`. Orders
+are read without it, so only recording a refund needs it.
 
 ---
 

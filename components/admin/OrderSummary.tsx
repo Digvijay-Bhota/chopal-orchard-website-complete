@@ -1,4 +1,4 @@
-import { rupees } from "@/lib/format";
+import { indiaDay, rupees } from "@/lib/format";
 import { statusLabel } from "@/lib/orderStatus";
 import StatusPicker from "./StatusPicker";
 
@@ -9,6 +9,8 @@ export type Order = {
   paymentStatus: string;
   refundRequired?: boolean;
   refundReason?: string | null;
+  refunds?: { id: string; reference: string; amount: string | number; extraPayment: boolean; createdAt: string }[];
+  secondPaymentDue?: number;
   paymentId: string | null;
   paymentMethod: string | null;
   subtotal: string | number;
@@ -60,6 +62,32 @@ function customerName(order: Order) {
   return order.guestName || fullName || order.user?.email || "Guest";
 }
 
+/** Rupees of a paid order's total not yet recorded as refunded. */
+export function leftToRefund(order: Order) {
+  if (order.paymentStatus !== "COMPLETED") return 0;
+  const paise = (amount: string | number) => Math.round(Number(amount) * 100);
+  const paidBack = (order.refunds ?? []).reduce((sum, refund) => sum + (refund.extraPayment ? 0 : paise(refund.amount)), 0);
+  return Math.max(0, paise(order.total) - paidBack) / 100;
+}
+
+function Refunds({ order }: { order: Order }) {
+  if (!order.refunds?.length) return null;
+  return (
+    <div className="mt-3 text-sm">
+      <p className="font-semibold">Refunds recorded</p>
+      <ul>
+        {order.refunds.map((refund) => (
+          <li key={refund.id} className="break-all">
+            {indiaDay(refund.createdAt)}: {rupees(Number(refund.amount))}, reference {refund.reference}
+            {refund.extraPayment && " (second payment)"}
+          </li>
+        ))}
+      </ul>
+      {order.paymentStatus === "COMPLETED" && <p>Left of this order&apos;s total: {rupees(leftToRefund(order))}</p>}
+    </div>
+  );
+}
+
 export function OrderSummary({ order }: { order: Order }) {
   return (
     <>
@@ -77,9 +105,10 @@ export function OrderSummary({ order }: { order: Order }) {
       </p>
       {order.refundRequired && (
         <p className="notice-error mt-3 font-bold">
-          REFUND REQUIRED: {order.refundReason}. Refund in the Razorpay dashboard.
+          REFUND REQUIRED: {order.refundReason}. Refund in the Razorpay dashboard, then record it in the order details.
         </p>
       )}
+      <Refunds order={order} />
     </>
   );
 }

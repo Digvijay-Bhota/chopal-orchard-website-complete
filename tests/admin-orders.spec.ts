@@ -325,3 +325,111 @@ test("filters changed quickly are all kept", async ({ page }) => {
     await expect(page.getByLabel("From date")).toHaveValue("");
   }
 });
+
+/** Opens the one order's details, with the two change APIs answered by `answer`. */
+async function openOrder(
+  page: Page,
+  extra: object,
+  answer: (path: string, body: any) => { status?: number; json: object } = () => ({ json: { id: "o1" } })
+) {
+  const sent: [string, unknown][] = [];
+  await page.route("**/api/orders", (route) =>
+    route.fulfill({ json: { orders: [{ ...order, ...extra }], total: 1, page: 1, pageSize: 20 } })
+  );
+  await page.route(/\/api\/admin\/orders\/o1\/(cancel|refund)$/, (route) => {
+    const path = route.request().url().split("/").pop()!;
+    const body = route.request().postDataJSON();
+    sent.push([path, body]);
+    return route.fulfill(answer(path, body));
+  });
+  await page.goto("/admin/orders");
+  await page.getByRole("button", { name: "View details" }).click();
+  return sent;
+}
+
+const fitsScreen = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+test("cancelling asks first, then offers to record the refund", async ({ page }) => {
+  const sent = await openOrder(page, {}, () => ({
+    json: { id: "o1", status: "CANCELLED", refundRequired: true, refundReason: "Cancelled by admin" },
+  }));
+  const restock = page.getByRole("checkbox", { name: "Put the apples back in stock" });
+  await expect(restock).not.toBeChecked();
+  await expect(page.getByText("Only if the box never left.")).toBeVisible();
+  expect(await fitsScreen(page)).toBe(true);
+
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await restock.check();
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toContain("back in stock");
+    expect(dialog.message()).toContain("does not email the buyer");
+    dialog.accept();
+  });
+  await page.getByRole("button", { name: "Cancel order" }).click();
+
+  await expect(page.getByRole("status").filter({ hasText: "Order cancelled." })).toContainText("tell them yourself");
+  await expect(page.getByText("REFUND REQUIRED: Cancelled by admin.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel order" })).toBeHidden();
+  await expect(page.getByLabel("Amount refunded (₹)")).toHaveValue("500");
+  expect(sent).toEqual([["cancel", { restock: true }]]);
+});
+
+test("a refund is recorded with its reference and shown with what is left", async ({ page }) => {
+  const sent = await openOrder(page, { status: "DELIVERED" }, (_, body) =>
+    body.reference === "used-ref"
+      ? { status: 409, json: { error: "A refund with that reference is already recorded." } }
+      : {
+          json: {
+            id: "o1",
+            refunds: [{ id: "r1", ...body, createdAt: "2026-12-23T10:00:00.000Z" }],
+            secondPaymentDue: 0,
+          },
+        }
+  );
+  await expect(page.getByRole("button", { name: "Cancel order" })).toBeHidden();
+  await expect(page.getByText("This only keeps a record. Make the refund in Razorpay first.")).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  const amount = page.getByLabel("Amount refunded (₹)");
+  await expect(amount).toHaveValue("500");
+  await amount.fill("120.50");
+  await page.getByLabel("Reference").fill("used-ref");
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Record refund" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "already recorded" })).toBeVisible();
+  await expect(amount).toHaveValue("120.50");
+
+  await page.getByLabel("Reference").fill(" rfnd_Sample1 ");
+  await page.getByRole("button", { name: "Record refund" }).click();
+  await expect(page.getByText("Refund recorded.")).toBeVisible();
+  await expect(page.getByText("23 Dec 2026: ₹120.50, reference rfnd_Sample1")).toBeVisible();
+  await expect(page.getByText("Left of this order's total: ₹379.50")).toBeVisible();
+  await expect(amount).toHaveValue("379.5");
+  await expect(page.getByLabel("Reference")).toHaveValue("");
+  expect(sent[1]).toEqual(["refund", { reference: "rfnd_Sample1", amount: 120.5, extraPayment: false }]);
+  expect(await fitsScreen(page)).toBe(true);
+});
+
+test("with a second payment waiting, the admin says which one was refunded", async ({ page }) => {
+  const sent = await openOrder(page, { status: "DELIVERED", refundRequired: true, secondPaymentDue: 1 });
+  await page.getByLabel("Reference").fill("ref-one");
+  page.on("dialog", (dialog) => dialog.accept());
+  // Neither is chosen for them.
+  await page.getByRole("button", { name: "Record refund" }).click();
+  expect(sent).toEqual([]);
+  await page.getByRole("radio", { name: "The second payment" }).check();
+  await expect(page.getByLabel("Amount refunded (₹)")).toHaveValue("500");
+  await page.getByRole("button", { name: "Record refund" }).click();
+  await expect.poll(() => sent).toEqual([["refund", { reference: "ref-one", amount: 500, extraPayment: true }]]);
+});
+
+test("a refunded or unpaid order offers neither", async ({ page }) => {
+  for (const extra of [{ status: "REFUNDED", paymentStatus: "REFUNDED" }, { paymentStatus: "PENDING", status: "PENDING" }]) {
+    await openOrder(page, extra);
+    await expect(page.getByRole("heading", { name: "Order details" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Record refund" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Cancel order" })).toBeHidden();
+    await page.unrouteAll();
+  }
+});

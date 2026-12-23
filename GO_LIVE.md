@@ -12,6 +12,10 @@ weeks, so start them first.
       applied automatically.
       *Check:* this returns three rows:
       `select column_name from information_schema.columns where table_name = 'orders' and column_name in ('holdExpiresAt', 'refundRequired', 'refundReason');`
+- [ ] **Apply `prisma/sql/003_order_refunds.sql`** in the SQL editor, before
+      merging the code that uses it. It adds the table that refunds are recorded
+      in. Until then the site works, but recording a refund is refused.
+      *Check:* the query at the end of the file returns two rows.
 - [ ] **Compare the live database with `prisma/schema.prisma`**, including the
       `notification_logs` table. With the live `DATABASE_URL` and `DIRECT_URL`
       in the shell, run this (it only reads):
@@ -65,17 +69,30 @@ weeks, so start them first.
 - [ ] **Set payment capture to automatic.** An order is not confirmed until the
       money is captured.
 - [ ] **Make one real order** (one 5 kg box; you may lower its price for the
-      test) and refund it in the Razorpay dashboard.
-      *Check:* the order is paid in admin, stock went down by 5 kg, both emails
-      arrived, and the refund shows in Razorpay. Put the price and stock back.
-- [ ] **Know how refunds work.** You make them by hand in the Razorpay dashboard;
-      the site moves no money and does not hear about refunds.
-  - Orders flagged "refund required" (paid without stock, or paid twice):
-    refund, then press **Mark refund done** in admin.
-  - Any other refund (a buyer cancels, damaged fruit): admin **cannot** record
-    it or cancel a paid order. Write it in the order's Notes. The order stays in
-    sales totals and, if unsent, in the to-ship list: do not pack it. If the box
-    never left, add its weight back to stock.
+      test). Then cancel it in admin with the apples put back, refund it in
+      Razorpay and record the refund.
+      *Check:* the order was paid and stock went down by 5 kg, both emails
+      arrived, the refund shows in Razorpay, and the order now says "Refunded"
+      with stock back. Put the price and stock back.
+- [ ] **Know how refunds work.** You make every refund by hand in the Razorpay
+      dashboard. The site moves no money, does not hear about refunds and does
+      not email the buyer about them: you only record them in admin.
+  - Order by order: refund in Razorpay first, copy the refund ID (`rfnd_…`;
+    for money sent another way, the bank or UPI reference), then open the order
+    in admin and use **Record a refund**. A record cannot be edited or removed
+    there.
+  - **Cancelling** (a buyer cancels before the box leaves): press **Cancel
+    order**, tick "put the apples back in stock" only if the box never left,
+    then refund and record. Tell the buyer yourself. The order leaves sales and
+    the to-ship list, and shows as "refund required" until the total is recorded.
+  - **Damaged fruit:** refund the share in Razorpay and record that amount. It
+    comes off sales. The order becomes "Refunded" once the whole total is
+    recorded. An unsent order must be cancelled before a full refund.
+  - **Paid twice:** refund the second payment only, then record it and choose
+    "The second payment". The order itself stays as it is.
+  - **Paid without stock:** the order is already cancelled. Refund and record it.
+  - A refund you made before this and only noted on the order can be recorded
+    the same way.
 
 ## 4. Email (Resend)
 

@@ -30,6 +30,25 @@ export async function heldKg(tx: Tx, productId: string, now: Date, excludeOrderI
   return Number(held._sum.quantityKg ?? 0);
 }
 
+/** Added to `refundReason` when the owner cancels a paid order. */
+export const ADMIN_CANCEL_NOTE = "Cancelled by admin";
+
+/** How `refundReason` records a second captured payment. */
+export const secondPaymentNote = (paymentId: string) =>
+  `Second payment ${paymentId} captured; refund that payment only`;
+
+export const countSecondPayments = (reason: string | null | undefined) =>
+  reason?.match(/Second payment \S+ captured/g)?.length ?? 0;
+
+/** Second payments still to be refunded. None once the order is no longer flagged. */
+export function secondPaymentsDue(
+  order: { refundRequired: boolean; refundReason: string | null },
+  refunds: { extraPayment: boolean }[]
+) {
+  if (!order.refundRequired) return 0;
+  return Math.max(0, countSecondPayments(order.refundReason) - refunds.filter((refund) => refund.extraPayment).length);
+}
+
 export type FinalizeOutcome = "paid" | "already_paid" | "refund_required" | "duplicate_payment";
 
 /**
@@ -79,7 +98,7 @@ export async function finalizePaidOrder(
       }
       // A second captured payment: keep the good order, flag the extra money.
       if (!order.refundReason?.includes(paymentId)) {
-        const note = `Second payment ${paymentId} captured; refund that payment only`;
+        const note = secondPaymentNote(paymentId);
         await tx.order.update({
           where: { id: orderId },
           data: {

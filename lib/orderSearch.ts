@@ -1,5 +1,7 @@
 import { OrderStatus, type Prisma, type PrismaClient } from "@prisma/client";
 import { indiaDate, TO_SHIP } from "./dashboard";
+import { secondPaymentsDue } from "./orders";
+import { readRefunds, type Refund } from "./refunds";
 
 export const PAGE_SIZE = 20;
 export const EXPORT_LIMIT = 5000;
@@ -143,7 +145,17 @@ const listSelect = {
   },
 } satisfies Prisma.OrderSelect;
 
-export async function loadOrderPage(db: Pick<PrismaClient, "$queryRaw" | "order">, search: OrderSearch) {
+type Db = Pick<PrismaClient, "$queryRaw" | "order" | "orderRefund">;
+
+/** Each order with its recorded refunds, read apart so that orders load without that table. */
+async function withRefunds<T extends { id: string }>(db: Db, orders: T[]) {
+  const refunds = orders.length ? await readRefunds(db, { orderId: { in: orders.map((order) => order.id) } }) : [];
+  const byOrder = new Map<string, Refund[]>();
+  for (const refund of refunds) byOrder.set(refund.orderId, [...(byOrder.get(refund.orderId) ?? []), refund]);
+  return orders.map((order) => ({ ...order, refunds: byOrder.get(order.id) ?? [] }));
+}
+
+export async function loadOrderPage(db: Db, search: OrderSearch) {
   const where = await orderWhere(db, search);
   const [total, orders] = await Promise.all([
     db.order.count({ where }),
@@ -155,10 +167,15 @@ export async function loadOrderPage(db: Pick<PrismaClient, "$queryRaw" | "order"
       select: listSelect,
     }),
   ]);
-  return { orders, total, page: search.page, pageSize: PAGE_SIZE };
+  const items = (await withRefunds(db, orders)).map((order) => ({
+    ...order,
+    secondPaymentDue: secondPaymentsDue(order, order.refunds),
+  }));
+  return { orders: items, total, page: search.page, pageSize: PAGE_SIZE };
 }
 
 const exportSelect = {
+  id: true,
   orderNumber: true,
   createdAt: true,
   guestName: true,
@@ -180,7 +197,7 @@ const exportSelect = {
 } satisfies Prisma.OrderSelect;
 
 /** Every matching order. Refuses rather than leave some out. */
-export async function loadOrderExport(db: Pick<PrismaClient, "$queryRaw" | "order">, search: OrderSearch) {
+export async function loadOrderExport(db: Db, search: OrderSearch) {
   const orders = await db.order.findMany({
     where: await orderWhere(db, search),
     orderBy: newestFirst,
@@ -190,5 +207,5 @@ export async function loadOrderExport(db: Pick<PrismaClient, "$queryRaw" | "orde
   if (orders.length > EXPORT_LIMIT) {
     throw new SearchError(`More than ${EXPORT_LIMIT} orders match. Choose a shorter date range and export again.`);
   }
-  return orders;
+  return withRefunds(db, orders);
 }
