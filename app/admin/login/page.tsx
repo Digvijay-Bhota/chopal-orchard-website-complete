@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Field from "@/components/Field";
+import { adminReturnPath } from "@/lib/adminReturn";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -23,7 +24,9 @@ export default function AdminLoginPage() {
         redirect: false,
       });
 
-      if (!result?.error) return router.push("/admin/dashboard");
+      if (!result?.error) {
+        return router.push(adminReturnPath(new URLSearchParams(window.location.search).get("callbackUrl")));
+      }
       setError("Invalid admin email or password.");
     } catch {
       setError("Could not reach the server. Please try again.");

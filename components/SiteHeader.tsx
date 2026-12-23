@@ -3,13 +3,29 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Menu, Mountain, X } from "lucide-react";
+import { getSession } from "next-auth/react";
+import { Menu, Mountain, ShieldCheck, X } from "lucide-react";
 import { NAV_LINKS } from "@/lib/site";
 
 export default function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const [admin, setAdmin] = useState(false);
+  const inAdminArea = pathname?.startsWith("/admin") ?? false;
+
+  // Asked again on leaving the admin area, which is where signing in happens. The link this shows
+  // is only a shortcut: proxy.ts and each admin API check the account themselves.
+  useEffect(() => {
+    if (inAdminArea) return;
+    let stale = false;
+    getSession()
+      .then((session) => !stale && setAdmin(session?.user?.role === "ADMIN"))
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [inAdminArea]);
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -25,7 +41,7 @@ export default function SiteHeader() {
   }, [open]);
 
   // The admin area has its own navigation.
-  if (pathname?.startsWith("/admin")) return null;
+  if (inAdminArea) return null;
 
   return (
     <header className="sticky top-0 z-40 border-b border-mist-200 bg-white/95 backdrop-blur">
@@ -47,6 +63,14 @@ export default function SiteHeader() {
               {link.label}
             </Link>
           ))}
+          {admin && (
+            <Link
+              href="/admin/dashboard"
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-pine-800 px-4 text-sm font-semibold text-white hover:bg-pine-900"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden /> Admin
+            </Link>
+          )}
         </nav>
 
         <button
@@ -76,6 +100,17 @@ export default function SiteHeader() {
                 </Link>
               </li>
             ))}
+            {admin && (
+              <li className="border-t border-mist-200">
+                <Link
+                  href="/admin/dashboard"
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-12 items-center gap-2 text-base font-semibold text-pine-800"
+                >
+                  <ShieldCheck className="h-5 w-5" aria-hidden /> Admin
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
       )}

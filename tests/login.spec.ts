@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, Page } from "@playwright/test";
 import { E2E_ADMIN_PASSWORD } from "../playwright.config";
+import { signInAs } from "./helpers";
 
 // A real sign-in through NextAuth, against the made-up accounts in fake-prisma.cjs.
 
@@ -40,3 +41,43 @@ for (const [name, email, password] of refused) {
     expect((await page.request.get("/api/admin/orders/x")).status()).toBe(401);
   });
 }
+
+test("a signed-in admin has an Admin link on the site, and can log out", async ({ page }, info) => {
+  const menu = async () => {
+    if (info.project.name === "phone") await page.getByRole("button", { name: "Menu" }).click();
+    return page.getByRole("navigation", { name: "Main" });
+  };
+
+  await signIn(page, "admin@example.test", E2E_ADMIN_PASSWORD);
+  await expect(page).toHaveURL("/admin/dashboard");
+  await page.getByRole("link", { name: "View site" }).click();
+  await expect(page).toHaveURL("/");
+  await (await menu()).getByRole("link", { name: "Admin" }).click();
+  await expect(page).toHaveURL("/admin/dashboard");
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL("/");
+  await expect((await menu()).getByRole("link", { name: "Apples" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+  expect((await page.request.get("/api/admin/orders/x")).status()).toBe(401);
+});
+
+test("signing in returns an admin to the page they asked for", async ({ page }) => {
+  await page.route("**/api/orders", (route) => route.fulfill({ status: 503, json: {} }));
+  await page.goto("/admin/orders");
+  await expect(page).toHaveURL(/\/admin\/login\?callbackUrl=/);
+  await page.getByLabel("Email").fill("admin@example.test");
+  await page.getByLabel("Password").fill(E2E_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL("/admin/orders");
+});
+
+test("a visitor and a customer see no Admin link", async ({ page, context }) => {
+  for (const role of [undefined, "CUSTOMER"]) {
+    if (role) await signInAs(context, role);
+    const answered = page.waitForResponse("**/api/auth/session");
+    await page.goto("/");
+    await answered;
+    await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+  }
+});
