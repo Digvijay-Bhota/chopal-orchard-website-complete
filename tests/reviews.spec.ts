@@ -153,7 +153,7 @@ test("long reviews, the form and the admin list fit at 320px", async ({ page, co
   await expect(card(page, order)).toBeVisible();
   expect(await sideways(page), "admin").toBeLessThanOrEqual(0);
   const nav = page.getByRole("navigation", { name: "Admin" });
-  await expect(nav.getByRole("link")).toHaveCount(8);
+  await expect(nav.getByRole("link")).toHaveCount(9);
   for (const link of await nav.getByRole("link").all()) {
     await expect(link).toBeInViewport({ ratio: 1 });
     // The label stays inside its own space.

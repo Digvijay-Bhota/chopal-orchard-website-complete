@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/pageMetadata";
 
 export const metadata: Metadata = pageMetadata(
   "Privacy Policy",
-  "What we save when you order, ask to visit, enquire or review, and who handles it.",
+  "What we save when you order, ask to visit or stay, enquire or review, and who handles it.",
   "/privacy"
 );
 
@@ -22,11 +22,12 @@ export default function Page() {
         ]}
       />
       <PolicySection
-        heading="Visit requests and wholesale enquiries"
+        heading="Visit requests, stay requests and wholesale enquiries"
         items={[
           "A visit request saves your name, phone number, email, visit date and number of guests.",
+          "A farm stay request, when we are taking them, saves your name, phone number, email, check-in and check-out dates, room or hall, number of people, whether you want meals and any note.",
           "A wholesale enquiry saves your business and contact details, delivery place and what you want to buy.",
-          "Nothing is paid online for either. We are told by email, and we contact you.",
+          "Nothing is paid online for any of these. We are told by email, and we contact you.",
         ]}
       />
       <PolicySection
@@ -57,7 +58,7 @@ export default function Page() {
         heading="Email"
         items={[
           "We use Resend to email you about your order: when it is paid, sent and delivered.",
-          "Resend also emails us about paid orders, refunds, visit requests and wholesale enquiries. These emails contain the details, such as your name and phone number.",
+          "Resend also emails us about paid orders, refunds, visit requests, stay requests and wholesale enquiries. These emails contain the details, such as your name and phone number.",
           "A copy of each of these emails is kept in our database.",
           `After ${EMAIL_KEPT_DAYS} days, at the next daily clean-up, we remove the address, subject and text from that copy. A record with a reference, status and dates stays, so the same email is not sent twice.`,
         ]}

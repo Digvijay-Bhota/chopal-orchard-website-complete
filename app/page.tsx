@@ -7,7 +7,7 @@ import EcoTourismBooking from "@/components/EcoTourismBooking";
 import FarmStay from "@/components/FarmStay";
 import B2BInquiryForm from "@/components/B2BInquiryForm";
 import { HOME_TITLE, pageMetadata } from "@/lib/pageMetadata";
-import { visitsPaused, wholesalePaused } from "@/lib/pause";
+import { farmStayOpen, visitsPaused, wholesalePaused } from "@/lib/pause";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata(
@@ -24,7 +24,7 @@ export default function Home() {
       <HowItWorks />
       <Orchard />
       <EcoTourismBooking paused={visitsPaused()} />
-      <FarmStay />
+      <FarmStay open={farmStayOpen()} />
       <B2BInquiryForm paused={wholesalePaused()} />
     </main>
   );

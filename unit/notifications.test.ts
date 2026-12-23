@@ -1,7 +1,13 @@
 import { beforeEach, afterEach, test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { ChangeError } from "../lib/adminRecords";
-import { emailAfterPayment, emailEnquiry, emailOrderStatus, emailVisitRequest } from "../lib/emailEvents";
+import {
+  emailAfterPayment,
+  emailEnquiry,
+  emailOrderStatus,
+  emailStayRequest,
+  emailVisitRequest,
+} from "../lib/emailEvents";
 import { loadEmailProblems, resendEmail, sendEmail, sendOwnerAlert } from "../lib/notifications";
 import { SearchError } from "../lib/orderSearch";
 
@@ -61,7 +67,7 @@ const matches = (row: any, where: any): boolean =>
 const pick = (row: any, select: object) => Object.fromEntries(Object.keys(select).map((key) => [key, row[key]]));
 
 /** The email log, with its primary key, and the records the emails are about. */
-function fakeDb(records: { order?: object; booking?: object; enquiry?: object } = {}) {
+function fakeDb(records: { order?: object; booking?: object; enquiry?: object; stay?: object } = {}) {
   const rows = new Map<string, any>();
   const db: any = {
     notificationLog: {
@@ -92,6 +98,7 @@ function fakeDb(records: { order?: object; booking?: object; enquiry?: object } 
     order: { findUnique: async () => records.order ?? null },
     tourBooking: { findUnique: async () => records.booking ?? null },
     b2BInquiry: { findUnique: async () => records.enquiry ?? null },
+    farmStayRequest: { findUnique: async () => records.stay ?? null },
   };
   return { db, rows };
 }
@@ -331,6 +338,36 @@ test("visit and enquiry alerts go to the owner", async () => {
   assert.deepEqual(posted.map((email) => email.to[0]), ["owner@example.test", "owner@example.test"]);
   assert.match(posted[0].html, /₹1,000/);
   assert.match(posted[1].html, /Fruit exporter/);
+});
+
+test("a stay request alerts the owner once, and can be sent again after a failure", async () => {
+  const { db, rows } = fakeDb({
+    stay: {
+      requestNumber: "CHP-STAY-000001",
+      stayType: "ROOM",
+      guestCount: 2,
+      checkIn: new Date("2027-09-11T00:00:00Z"),
+      checkOut: new Date("2027-09-12T00:00:00Z"),
+      mealsWanted: false,
+      guestName: "Test Guest",
+      guestPhone: "9000000000",
+      guestEmail: "guest@example.test",
+      specialRequests: null,
+    },
+  });
+  answer = refusal(422, "validation_error");
+  await emailStayRequest(db, "s1", { now });
+  assert.equal(rows.get("owner-stay:s1").status, "FAILED");
+  const [item] = (await loadEmailProblems(db, { page: 1 }, NOW)).items;
+  assert.equal(item.kind, "Farm stay request alert to you");
+  assert.equal(item.canResend, true);
+
+  answer = accepted;
+  process.env.OWNER_ALERT_EMAIL = "other@example.test";
+  assert.equal((await resendEmail(db, { id: "owner-stay:s1" }, { now })).status, "SENT");
+  await emailStayRequest(db, "s1", { now });
+  assert.deepEqual(posted.map((email) => email.to[0]), ["owner@example.test", "other@example.test"]);
+  assert.match(posted[1].subject, /^Stay request CHP-STAY-000001: .*, 1 night$/);
 });
 
 test("a record that cannot be read never makes an email step throw", async () => {

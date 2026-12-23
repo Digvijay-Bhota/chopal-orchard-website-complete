@@ -1,11 +1,15 @@
-import { BookingStatus, InquiryStatus, type Prisma, type PrismaClient } from "@prisma/client";
+import { BookingStatus, FarmStayStatus, InquiryStatus, type Prisma, type PrismaClient } from "@prisma/client";
 import { indiaDate } from "./dashboard";
+import { HALL_PLACES, nextStayStatuses } from "./farmStay";
+import { fullNight } from "./farmStayRequests";
+import { calendarDate } from "./format";
 import { PAGE_SIZE, parsePage, SearchError } from "./orderSearch";
 import { TX_OPTIONS } from "./orders";
+import { isMissingTable } from "./refunds";
 import { nextBookingStatuses, TOUR_MAX_GUESTS } from "./tour";
 import { placesLeft } from "./visits";
 
-/** Lists and status changes for tour bookings and wholesale enquiries. */
+/** Lists and status changes for tour bookings, wholesale enquiries and farm stay requests. */
 
 /** A change that was refused, with the HTTP status to answer with. */
 export class ChangeError extends Error {
@@ -19,11 +23,20 @@ function oneOf<T extends string>(allowed: Record<string, T>, value: unknown): T 
   throw new SearchError("Unknown status.");
 }
 
-export function parseBookingSearch(params: URLSearchParams) {
-  const status = params.get("status") ? oneOf(BookingStatus, params.get("status")) : null;
+function parseWhen(params: URLSearchParams) {
   const when = params.get("when") || null;
   if (when && when !== "upcoming" && when !== "past") throw new SearchError("Unknown date filter.");
-  return { status, when, page: parsePage(params) };
+  return when;
+}
+
+export function parseBookingSearch(params: URLSearchParams) {
+  const status = params.get("status") ? oneOf(BookingStatus, params.get("status")) : null;
+  return { status, when: parseWhen(params), page: parsePage(params) };
+}
+
+export function parseStaySearch(params: URLSearchParams) {
+  const status = params.get("status") ? oneOf(FarmStayStatus, params.get("status")) : null;
+  return { status, when: parseWhen(params), page: parsePage(params) };
 }
 
 export function parseEnquirySearch(params: URLSearchParams) {
@@ -167,5 +180,97 @@ export async function changeEnquiryStatus(db: Pick<PrismaClient, "b2BInquiry">, 
   if (status === from) throw notAllowed();
   const { count } = await db.b2BInquiry.updateMany({ where: { id, status: from }, data: { status } });
   await checkChanged(count, () => db.b2BInquiry.findUnique({ where: { id }, select: { id: true } }));
+  return { id, status };
+}
+
+export const STAYS_NOT_SET_UP =
+  "Stay requests are not set up in the database yet. Apply prisma/sql/004_farm_stay_requests.sql.";
+
+const staySelect = {
+  id: true,
+  requestNumber: true,
+  guestName: true,
+  guestEmail: true,
+  guestPhone: true,
+  stayType: true,
+  guestCount: true,
+  checkIn: true,
+  checkOut: true,
+  mealsWanted: true,
+  specialRequests: true,
+  status: true,
+  createdAt: true,
+} satisfies Prisma.FarmStayRequestSelect;
+
+/** Before the table is there, an empty list with `notice` saying what to do. */
+export async function loadStayPage(
+  db: Pick<PrismaClient, "farmStayRequest">,
+  { status, when, page }: ReturnType<typeof parseStaySearch>,
+  now: Date
+) {
+  const today = new Date(`${indiaDate(now)}T00:00:00Z`);
+  const where: Prisma.FarmStayRequestWhereInput = {
+    ...(status && { status }),
+    // Guests who are still here, or leave today, count as upcoming.
+    ...(when && { checkOut: when === "upcoming" ? { gte: today } : { lt: today } }),
+  };
+  const direction = when === "upcoming" ? "asc" : "desc";
+  try {
+    const [total, items] = await Promise.all([
+      db.farmStayRequest.count({ where }),
+      db.farmStayRequest.findMany({
+        where,
+        orderBy: [{ checkIn: direction }, { id: direction }],
+        ...paging(page),
+        select: staySelect,
+      }),
+    ]);
+    return { items, total, page, pageSize: PAGE_SIZE };
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    return { items: [], total: 0, page, pageSize: PAGE_SIZE, notice: STAYS_NOT_SET_UP };
+  }
+}
+
+export async function changeStayStatus(
+  db: Pick<PrismaClient, "farmStayRequest" | "$transaction">,
+  id: string,
+  body: unknown
+) {
+  const { status, from } = readChange(FarmStayStatus, body);
+  if (!nextStayStatuses(from).includes(status)) throw notAllowed();
+
+  const change = async (tx: Pick<PrismaClient, "farmStayRequest">) => {
+    const { count } = await tx.farmStayRequest.updateMany({ where: { id, status: from }, data: { status } });
+    await checkChanged(count, () => tx.farmStayRequest.findUnique({ where: { id }, select: { id: true } }));
+  };
+
+  try {
+    // A declined or cancelled request gave up its place, so reopening it has to find room again.
+    if (status !== FarmStayStatus.REQUESTED) await change(db);
+    else {
+      await db.$transaction(async (tx) => {
+        const stay = await tx.farmStayRequest.findUnique({
+          where: { id },
+          select: { stayType: true, guestCount: true, checkIn: true, checkOut: true },
+        });
+        if (!stay) throw new ChangeError("Not found.", 404);
+        const full = await fullNight(tx, stay, id);
+        if (full) {
+          const night = calendarDate(full.night.toISOString());
+          throw new ChangeError(
+            stay.stayType === "ROOM"
+              ? `Cannot reopen: both rooms are taken for the night of ${night}.`
+              : `Cannot reopen: this request is for ${stay.guestCount} and the hall has ${full.left} of ${HALL_PLACES} places left for the night of ${night}.`,
+            409
+          );
+        }
+        await change(tx);
+      }, TX_OPTIONS);
+    }
+  } catch (error) {
+    if (isMissingTable(error)) throw new ChangeError(STAYS_NOT_SET_UP, 503);
+    throw error;
+  }
   return { id, status };
 }

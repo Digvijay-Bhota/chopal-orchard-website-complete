@@ -1,6 +1,7 @@
 /** What each email says. Pure builders: nothing here sends (see notifications.ts). */
 
 import { BUSINESS_TYPES, FREQUENCIES, PACKAGING, varietyName } from "./enquiry";
+import { nightsBetween, STAY_TYPES, type StayType } from "./farmStay";
 import { calendarDate, rupees } from "./format";
 import { SITE_NAME, SITE_URL } from "./site";
 import { TOUR_SLOTS } from "./tour";
@@ -240,6 +241,42 @@ ${details([
   ["Note", visit.specialRequests],
 ])}
 ${adminButton("/admin/bookings")}`
+  );
+}
+
+export function ownerStayRequest(stay: {
+  requestNumber: string;
+  stayType: StayType;
+  guestCount: number;
+  checkIn: Date;
+  checkOut: Date;
+  mealsWanted: boolean;
+  guestName: string;
+  guestPhone: string;
+  guestEmail: string;
+  specialRequests: string | null;
+}) {
+  const date = calendarDate(stay.checkIn.toISOString());
+  const count = nightsBetween(stay.checkIn, stay.checkOut);
+  return email(
+    `Stay request ${stay.requestNumber}: ${date}, ${count} ${count === 1 ? "night" : "nights"}`,
+    "New stay request",
+    html`<p><strong>Please call the person to confirm the stay and agree the price.</strong></p>
+<p>The request holds its place until you confirm or decline it in admin.</p>
+${details([
+  ["Reference", stay.requestNumber],
+  ["Stay", STAY_TYPES[stay.stayType] ?? stay.stayType],
+  ["People", stay.guestCount],
+  ["Check-in", date],
+  ["Check-out", calendarDate(stay.checkOut.toISOString())],
+  ["Nights", count],
+  ["Meals", stay.mealsWanted ? "Wanted" : "Not wanted"],
+  ["Name", stay.guestName],
+  ["Phone", stay.guestPhone],
+  ["Email", stay.guestEmail],
+  ["Note", stay.specialRequests],
+])}
+${adminButton("/admin/stays")}`
   );
 }
 

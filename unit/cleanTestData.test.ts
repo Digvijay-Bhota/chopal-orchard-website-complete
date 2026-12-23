@@ -68,6 +68,10 @@ const sample = () => ({
     { id: "v1", bookingNumber: "TOUR-1", createdAt: OLD, status: "CONFIRMED", amount: 500, ...PERSON },
     { id: "v2", bookingNumber: "TOUR-2", createdAt: NEW, status: "CONFIRMED", amount: 500, ...PERSON },
   ],
+  farmStayRequest: [
+    { id: "s1", requestNumber: "STAY-1", createdAt: OLD, status: "DECLINED", ...PERSON },
+    { id: "s2", requestNumber: "STAY-2", createdAt: NEW, status: "REQUESTED", ...PERSON },
+  ],
   b2BInquiry: [{ id: "e1", inquiryNumber: "B2B-1", createdAt: OLD, status: "NEW", ...PERSON }],
   review: [{ id: "r1", createdAt: OLD, isFeatured: false, ...PERSON }],
   notificationLog: [{ id: "owner-visit:v1", createdAt: OLD, status: "SENT", ...PERSON }],
@@ -149,10 +153,11 @@ test("by default it lists and changes nothing", async () => {
   assert.match(output, /Paid orders, kept \(--include-paid deletes them\): 3/);
   assert.match(output, /never deleted: 1\n  NO-waiting/);
   assert.match(output, /Visit requests: 1\n  TOUR-1  2026-12-01  CONFIRMED  ₹500\.00/);
+  assert.match(output, /Farm stay requests: 1\n  STAY-1  2026-12-01  DECLINED/);
   assert.match(output, /Wholesale enquiries: 1\n  B2B-1/);
   assert.match(output, /Reviews: 1/);
   assert.match(output, /Email log rows: 1\n  owner-visit:v1/);
-  assert.doesNotMatch(output, /NO-recent|TOUR-2|SAMPLE-1/);
+  assert.doesNotMatch(output, /NO-recent|TOUR-2|STAY-2|SAMPLE-1/);
   assert.match(output, /Stock is not changed/);
   assert.match(output, /Nothing was changed/);
 });
@@ -202,6 +207,8 @@ test("with the flag it deletes what was listed, keeping paid orders and live hol
   assert.deepEqual(ids(data.orderItem), ["line-waiting", "line-paid", "line-recent"]);
   assert.equal(data.orderRefund.length, 1);
   assert.deepEqual(ids(data.tourBooking), ["v2"]);
+  assert.deepEqual(ids(data.farmStayRequest), ["s2"]);
+  assert.match(output, /  farm stay requests: 1\n/);
   assert.equal(data.b2BInquiry.length + data.review.length + data.notificationLog.length, 0);
   assert.equal(data.batchTraceability.length, 1);
   assert.match(output, /Deleted:\n  orders: 2\n  order lines: 2\n  refund records: 0\n  visit requests: 1/);
@@ -250,6 +257,19 @@ test("it still works when a table is not there", async () => {
   assert.match(output, /Reviews: no table in this database\./);
   assert.match(output, /  orders: 5\n  order lines: 3\n  refund records: 0/);
   assert.equal(fake.data().tourBooking.length, 1);
+});
+
+test("stay requests can be cleaned alone, and their table may not be there yet", async () => {
+  const alone = fakeDb();
+  await run([...BEFORE, "--only", "stays", "--confirm-delete"], alone);
+  assert.deepEqual(alone.writes, ["transaction", "farmStayRequest"]);
+
+  const before004 = fakeDb({ missing: ["farmStayRequest"] });
+  const { code, output } = await run([...BEFORE, "--confirm-delete"], before004);
+  assert.equal(code, 0);
+  assert.match(output, /Farm stay requests: no table in this database\./);
+  assert.ok(!before004.writes.includes("farmStayRequest"));
+  assert.equal(before004.data().tourBooking.length, 1);
 });
 
 test("an unknown or malformed option fails before anything is connected", async () => {

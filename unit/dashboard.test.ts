@@ -36,7 +36,8 @@ const groups = [
 function fakeDb(
   revenueRows: object[] = [],
   stock: object[] = [{ id: "p1", name: "Test", stockKg: "12.50" }],
-  refunds: () => object[] = () => []
+  refunds: () => object[] = () => [],
+  stays: () => number = () => 5
 ) {
   const calls: { name: string; args: any }[] = [];
   const answer = (name: string, result: (args: any) => unknown) => async (args: any) => {
@@ -53,6 +54,7 @@ function fakeDb(
     product: { findMany: answer("product.findMany", () => stock) },
     b2BInquiry: { count: answer("b2BInquiry.count", () => 2) },
     tourBooking: { count: answer("tourBooking.count", () => 4) },
+    farmStayRequest: { count: answer("farmStayRequest.count", stays) },
     notificationLog: { count: answer("notificationLog.count", () => 3) },
   };
   return { db, calls };
@@ -166,7 +168,7 @@ test("orders to ship and to refund are counted from the same single query", asyn
     ["status", "paymentStatus", "refundRequired"],
   ]);
   // Each query can cost a trip to the database, so adding one should be a decision.
-  assert.equal(calls.length, 10);
+  assert.equal(calls.length, 11);
 });
 
 test("new enquiries and booked tours from today in India are counted", async () => {
@@ -180,6 +182,19 @@ test("new enquiries and booked tours from today in India are counted", async () 
     status: "CONFIRMED",
     tourDate: { gte: new Date("2026-12-23T00:00:00Z") },
   });
+});
+
+test("new stay requests are counted, as none before their table exists, and not over another error", async () => {
+  const { db, calls } = fakeDb();
+  assert.equal((await loadDashboard(db, NOW)).newStays, 5);
+  assert.deepEqual(calls.find((call) => call.name === "farmStayRequest.count")!.args.where, { status: "REQUESTED" });
+
+  const failing = (code: string) =>
+    fakeDb([], [], undefined, () => {
+      throw Object.assign(new Error(`Sample ${code}`), { code });
+    }).db;
+  assert.equal((await loadDashboard(failing("P2021"), NOW)).newStays, 0);
+  await assert.rejects(loadDashboard(failing("P1001"), NOW), /P1001/);
 });
 
 test("failed emails and ones cut off over 10 minutes ago are counted", async () => {

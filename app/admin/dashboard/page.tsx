@@ -15,7 +15,7 @@ import { statusLabel } from "@/lib/orderStatus";
 function NewShop({ data }: { data: Dashboard }) {
   return (
     <div className="mt-4 space-y-4">
-      {data.newEnquiries + data.upcomingTours + data.failedEmails > 0 && <NeedsAttention data={data} />}
+      {data.newEnquiries + data.upcomingTours + data.newStays + data.failedEmails > 0 && <NeedsAttention data={data} />}
       <section className="card" aria-labelledby="no-orders">
         <h2 id="no-orders" className="text-lg">No orders yet</h2>
         <p className="mt-2 text-sm text-mist-700">
