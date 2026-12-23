@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { AppleVariety } from "@prisma/client";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/products", (route) => route.fulfill({ json: [] }));
@@ -91,7 +92,7 @@ test("a failed product load can be retried", async ({ page }) => {
 test("a wholesale enquiry cannot list more varieties than there are", async ({ request }, info) => {
   const response = await request.post("/api/b2b", {
     headers: { "x-real-ip": `e2e-b2b-${info.project.name}` },
-    data: { varieties: Array(7).fill("FUJI") },
+    data: { varieties: Array(Object.keys(AppleVariety).length + 1).fill("FUJI") },
   });
   expect(response.status()).toBe(400);
   expect((await response.json()).error).toBe("Choose from the listed varieties");
