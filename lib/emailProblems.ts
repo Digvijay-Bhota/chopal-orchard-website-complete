@@ -18,11 +18,15 @@ export function readAttempt(error: string | null) {
 
 const staleMark = (now: Date) => attemptMark(new Date(now.getTime() - STALE_MS));
 
-export const isProblem = ({ status, error }: { status: string; error: string | null }, now: Date) =>
-  status === "FAILED" || (status === "PENDING" && error !== null && error < staleMark(now));
+type Row = { status: string; error: string | null; body: string };
+
+/** A row with no body has had its address and text removed (see emailRetention.ts): nothing can be done. */
+export const isProblem = ({ status, error, body }: Row, now: Date) =>
+  body !== "" && (status === "FAILED" || (status === "PENDING" && error !== null && error < staleMark(now)));
 
 /** The same rule as a query. The times are all written one way, so they can be compared as text. */
 export const problemEmails = (now: Date) => ({
   type: NotificationType.EMAIL,
+  body: { not: "" },
   OR: [{ status: "FAILED" }, { status: "PENDING", error: { lt: staleMark(now) } }],
 });

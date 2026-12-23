@@ -220,8 +220,8 @@ const matchesEmail = (row, where) =>
   Object.entries(where).every(([key, value]) => {
     if (key === "OR") return value.some((one) => matchesEmail(row, one));
     if (value !== null && typeof value === "object") {
-      if (!only(value, ["lt"])) throw unsupported(where);
-      return row[key] !== null && row[key] < value.lt;
+      if (!only(value, ["lt", "not"])) throw unsupported(where);
+      return "not" in value ? row[key] !== value.not : row[key] !== null && row[key] < value.lt;
     }
     if (!["id", "type", "status", "error"].includes(key)) throw unsupported(where);
     return row[key] === value;
@@ -239,13 +239,12 @@ const notificationLog = {
   },
   async updateMany(args) {
     const { where, data } = args;
-    if (!only(args, ["where", "data"]) || !only(data, ["status", "error", "sentAt", "recipient"]) || !where.id) {
-      throw unsupported(args);
-    }
-    const row = emails.get(where.id);
-    if (!row || !matchesEmail(row, where)) return { count: 0 };
-    Object.assign(row, data);
-    return { count: 1 };
+    const fields = ["status", "error", "sentAt", "recipient", "subject", "body"];
+    // One row by its id, or the daily clean-up of old ones.
+    if (!only(args, ["where", "data"]) || !only(data, fields) || !(where.id || where.createdAt)) throw unsupported(args);
+    const rows = [...emails.values()].filter((row) => matchesEmail(row, where));
+    rows.forEach((row) => Object.assign(row, data));
+    return { count: rows.length };
   },
   async findUnique(args) {
     const { where, select } = args;

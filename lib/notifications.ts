@@ -124,6 +124,8 @@ export async function sendEmail(db: Db, message: Message, options: SendOptions =
 export const sendOwnerAlert = (db: Db, id: string, email: Email, options?: SendOptions) =>
   sendEmail(db, { id, to: ownerAddress(), ...email }, options);
 
+const REMOVED = "This email is too old to send again: its address and text have been removed.";
+
 /** The admin's "Send again". The row is claimed first, so two clicks or two admins send once. */
 export async function resendEmail(db: Db, body: unknown, options: SendOptions = {}) {
   const { id } = (body ?? {}) as { id?: unknown };
@@ -134,6 +136,7 @@ export async function resendEmail(db: Db, body: unknown, options: SendOptions = 
     select: { status: true, error: true, recipient: true, subject: true, body: true },
   });
   if (!row) throw new ChangeError("This email is no longer in the log.", 404);
+  if (row.body === "") throw new ChangeError(REMOVED, 409);
   const now = options.now?.() ?? new Date();
   if (!isProblem(row, now)) {
     throw new ChangeError(row.status === "SENT" ? "This email was already sent." : "This email is being sent now.", 409);
@@ -141,12 +144,15 @@ export async function resendEmail(db: Db, body: unknown, options: SendOptions = 
 
   const attempt = attemptMark(now);
   const to = isOwnerAlert(id) ? ownerAddress() : row.recipient;
-  // Only if the row is still as it was read.
+  // Only if the row is still as it was read, and the daily clean-up has not emptied it since.
   const { count } = await db.notificationLog.updateMany({
-    where: { id, status: row.status, error: row.error },
+    where: { id, status: row.status, error: row.error, body: { not: "" } },
     data: { status: "PENDING", error: attempt, recipient: to },
   });
-  if (count !== 1) throw new ChangeError("This email is being sent now.", 409);
+  if (count !== 1) {
+    const left = await db.notificationLog.findUnique({ where: { id }, select: { body: true } });
+    throw new ChangeError(left?.body === "" ? REMOVED : "This email is being sent now.", 409);
+  }
 
   const message = { id, to, subject: row.subject ?? "", html: row.body };
   return { id, ...(await deliver(db, message, attempt, true, options)) };

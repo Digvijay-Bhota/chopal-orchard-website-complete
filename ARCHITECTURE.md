@@ -114,6 +114,9 @@ are read without it, so only recording a refund needs it.
    the row becomes SENT or FAILED. A failed email never fails the order or request
 4. /admin/emails lists failed ones, and ones still PENDING after 10 minutes
    (not known if sent), with a "Send again" button
+5. Daily, Vercel cron calls GET /api/cron/email-log with CRON_SECRET. Rows older
+   than 90 days lose their address, subject and text. The row and its id stay,
+   so the email is still not sent twice; it is no longer listed or sent again
 ```
 
 ---
