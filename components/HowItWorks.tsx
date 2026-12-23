@@ -11,6 +11,10 @@ export default function HowItWorks() {
       <div className="wrap">
         <p className="eyebrow">Delivery</p>
         <h2 className="section-title">How it reaches you</h2>
+        <p className="lead">
+          An apple often goes to the mandi, then into cold store and through many hands, and is old by the time it
+          reaches you. We want you to get ours straight from the farm.
+        </p>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(([title, text], index) => (
             <li key={title} className="card">

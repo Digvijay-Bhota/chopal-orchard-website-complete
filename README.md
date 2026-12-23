@@ -205,6 +205,9 @@ or the browser blocks it. Photos may come from any `https://` address.
 The photos in `public/photos` are our own, taken in Chopal, resized and compressed with camera
 metadata (including GPS position) removed.
 
+The variety cards on the home page are the exception: their photos come from Wikimedia Commons, are
+loaded from Wikimedia, and each is credited with its licence on the card (`components/Varieties.tsx`).
+
 ## 📝 License
 
 Proprietary — Chopal Apple Orchard. All rights reserved. Photos keep the licences listed above.
