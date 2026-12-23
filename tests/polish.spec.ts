@@ -110,13 +110,19 @@ test("an unpaid order is checked until it is paid", async ({ page }) => {
   await page.goto("/checkout/success?orderId=s1");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Confirming your payment");
 
+  // A request is counted when it starts, and the page skips a tick while a check is running.
+  // So each step waits until the page shows it has handled the answer before moving the clock.
+  api.reply = { ...order, total: "1201" };
   await page.clock.runFor(10_000);
-  await expect.poll(() => api.calls).toBe(2);
+  await expect(page.getByText("₹1,201")).toBeVisible();
+  expect(api.calls).toBe(2);
 
-  // A failed check keeps the order on screen.
+  // A failed check keeps the order on screen, so its only sign is the logged error.
   api.reply = null;
+  const logged = page.waitForEvent("console", (message) => message.text().includes("[CUSTOMER_ORDER_FETCH_ERROR]"));
   await page.clock.runFor(10_000);
-  await expect.poll(() => api.calls).toBe(3);
+  await logged;
+  expect(api.calls).toBe(3);
   await expect(page.getByText(NUMBER)).toBeVisible();
 
   api.reply = paid;
@@ -137,7 +143,10 @@ test("after a few minutes unconfirmed, checks slow down and help is shown", asyn
   await page.goto("/checkout/success?orderId=s1");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Confirming your payment");
 
+  // The jump also starts one check. A new total shows when its answer has been handled.
+  api.reply = { ...order, total: "1201" };
   await page.clock.fastForward(3 * 60_000);
+  await expect(page.getByText("₹1,201")).toBeVisible();
   await expect(page.getByText("Your payment is still not confirmed.", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Get help on WhatsApp" })).toHaveCount(1);
   await expect(page.locator("main")).not.toContainText(/try paying|pay again(?<!Do not pay again)/i);

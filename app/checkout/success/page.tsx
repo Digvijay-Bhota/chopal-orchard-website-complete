@@ -134,6 +134,7 @@ function Success() {
       return (
         <div className="space-y-4">
           {announce}
+          <h1 className="sr-only">Your order</h1>
           <p role="status" className="sr-only">
             Loading your order…
           </p>

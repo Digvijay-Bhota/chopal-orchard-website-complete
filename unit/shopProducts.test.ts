@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { jsonLd } from "../lib/jsonLd";
+import { SHARE_IMAGE } from "../lib/pageMetadata";
 import { boxAvailability, productJsonLd, productMetadata } from "../lib/productSeo";
 import { findShopProduct, sitemapEntries, type ShopProduct } from "../lib/shopProducts";
 
@@ -48,6 +49,21 @@ test("structured data prices each box and uses only https photos", () => {
   assert.ok(!("image" in productJsonLd(apple)));
 });
 
+test("structured data states a rating only for approved reviews", () => {
+  for (const reviews of [null, { count: 0, average: 0 }]) {
+    assert.ok(!("aggregateRating" in productJsonLd(apple, reviews)));
+  }
+  const data = productJsonLd(apple, { count: 3, average: 13 / 3 });
+  assert.deepEqual(data.aggregateRating, {
+    "@type": "AggregateRating",
+    ratingValue: 4.3,
+    reviewCount: 3,
+    bestRating: 5,
+    worstRating: 1,
+  });
+  assert.ok(!("review" in data));
+});
+
 test("text in structured data cannot close the script tag", () => {
   const data = { description: "</script><script>alert(1)</script> <!--" };
   assert.ok(!jsonLd(data).includes("<"));
@@ -59,7 +75,8 @@ test("metadata falls back to the name and short description", () => {
   assert.equal(plain.title, "Test Apple");
   assert.equal(plain.description, "Test short");
   assert.equal(plain.alternates?.canonical, "/apples/test-apple");
-  assert.equal((plain.openGraph as any).images, undefined);
+  // With no photo of its own, the site's share picture.
+  assert.deepEqual((plain.openGraph as any).images, [SHARE_IMAGE]);
   assert.equal(productMetadata({ ...apple, seoTitle: "  ", seoDescription: "" }).title, "Test Apple");
 
   const custom = productMetadata({

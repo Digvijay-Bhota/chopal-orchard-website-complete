@@ -42,6 +42,13 @@ async function watchPolicy(page: Page) {
   return blocked;
 }
 
+/** Razorpay's script is fetched only once a box is chosen. Waits until it has run. */
+async function openCheckout(page: Page) {
+  await page.goto("/apples/sample-in-season");
+  await page.getByRole("button", { name: /5 kg box/ }).click();
+  await page.waitForFunction(() => (window as any).razorpayLoaded === true);
+}
+
 /** Answers the Razorpay script with a stand-in, and outside photos with a plain square. */
 async function answerOutside(page: Page) {
   // A regular expression: the pattern "https://**" matches no address.
@@ -91,9 +98,9 @@ test("the policy blocks nothing on the public pages", async ({ page }) => {
   for (const path of publicPages) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
-    // The Razorpay script loads once the page is idle.
-    await page.waitForFunction(() => (window as any).razorpayLoaded === true);
+    expect(await page.evaluate(() => (window as any).razorpayLoaded), path).toBeUndefined();
   }
+  await openCheckout(page);
   expect(blocked).toEqual([]);
 });
 
@@ -135,8 +142,7 @@ test("Razorpay Checkout can load, open its window and call home", async ({ page 
     reached.push(new URL(route.request().url()).pathname);
     return route.fulfill({ contentType: "text/html", headers: ANY_ORIGIN, body: "<p>Stand-in</p>" });
   });
-  await page.goto("/");
-  await page.waitForFunction(() => (window as any).razorpayLoaded === true);
+  await openCheckout(page);
 
   await page.evaluate(async () => {
     const frame = document.createElement("iframe");

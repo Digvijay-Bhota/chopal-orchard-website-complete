@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import TrackForm from "@/components/TrackForm";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "Track my order",
-  description: "Check your apple order with your order number and phone number.",
-  alternates: { canonical: "/track" },
-};
+export const metadata: Metadata = pageMetadata(
+  "Track my order",
+  "Check your apple order with your order number and phone number.",
+  "/track"
+);
 
 export default function TrackPage() {
   return (

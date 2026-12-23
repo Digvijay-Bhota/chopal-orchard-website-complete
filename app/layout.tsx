@@ -4,7 +4,6 @@ import SiteAnalytics from "@/components/SiteAnalytics";
 import { metadata, viewport, generateStructuredData } from "./metadata";
 import "./globals.css";
 import { jsonLd } from "@/lib/jsonLd";
-import Script from "next/script";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 
@@ -49,8 +48,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </div>
         <SiteFooter />
-        {/* Razorpay checkout, loaded when the page is idle */}
-        <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
         <SiteAnalytics />
       </body>
     </html>

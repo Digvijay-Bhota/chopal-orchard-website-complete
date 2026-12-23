@@ -72,7 +72,8 @@ export default function EcoTourismBooking() {
             <Field id="tour-name" label="Full name" autoComplete="name" required maxLength={100} {...bind("guestName")} />
             <Field id="tour-phone" label="Phone number" type="tel" autoComplete="tel" required maxLength={25} {...bind("guestPhone")} />
             <Field id="tour-email" label="Email address" type="email" autoComplete="email" required maxLength={254} {...bind("guestEmail")} />
-            <div className="grid grid-cols-2 gap-3">
+            {/* The date is wider, or its year is cut off on a narrow phone. */}
+            <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
               <Field
                 id="tour-date"
                 label="Visit date"

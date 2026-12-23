@@ -172,6 +172,9 @@ export default function PackingSlipPage({ params }: { params: Promise<{ id: stri
         )}
       </div>
 
+      {/* A loaded slip has its own heading. */}
+      {!order && <h1 className="sr-only">Packing slip</h1>}
+
       {error ? (
         <div className="mt-4">
           <p role="alert" className="notice-error">

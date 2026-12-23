@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import PolicyPage, { PolicySection } from "@/components/PolicyPage";
 import { ORCHARD_ADDRESS, PHONE_DISPLAY, WHATSAPP_NUMBER } from "@/lib/site";
+import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata: Metadata = { title: "Contact Us" };
+export const metadata: Metadata = pageMetadata(
+  "Contact Us",
+  "Phone, WhatsApp and orchard address of Chopal Apple Orchard.",
+  "/contact"
+);
 
 export default function Page() {
   return (

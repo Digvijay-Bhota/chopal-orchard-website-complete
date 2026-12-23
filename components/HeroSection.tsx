@@ -1,3 +1,8 @@
+"use client";
+
+// A client component so that only this page preloads the big photo. From a server component, React
+// also preloads it on every page that prefetches the home page.
+
 import Link from "next/link";
 import { ORCHARD_PHOTOS, PhotoCredit } from "@/components/OrchardPhoto";
 
@@ -6,7 +11,17 @@ export default function HeroSection() {
     <section className="relative overflow-hidden bg-pine-950 text-white">
       {/* Decoration: the dark background stays if the photo cannot load. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={ORCHARD_PHOTOS.hero.src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      {/* The largest thing on screen, so it is fetched first. React adds the preload for it. */}
+      <img
+        src={ORCHARD_PHOTOS.hero.src}
+        srcSet={ORCHARD_PHOTOS.hero.srcSet}
+        sizes={ORCHARD_PHOTOS.hero.sizes}
+        width={ORCHARD_PHOTOS.hero.width}
+        height={ORCHARD_PHOTOS.hero.height}
+        fetchPriority="high"
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+      />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-pine-950/95 via-pine-950/80 to-pine-950/50" />
       <div className="wrap relative z-10 pb-16 pt-14 md:pb-28 md:pt-24">
         <p className="eyebrow text-pine-200">Chopal, Shimla, Himachal Pradesh</p>
