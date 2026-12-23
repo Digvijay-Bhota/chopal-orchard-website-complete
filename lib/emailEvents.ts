@@ -12,7 +12,7 @@ import {
   ownerVisitRequest,
 } from "./email";
 import { sendEmail, sendOwnerAlert, type SendOptions } from "./notifications";
-import type { FinalizeOutcome } from "./orders";
+import { ADMIN_CANCEL_NOTE, type FinalizeOutcome } from "./orders";
 
 type Db = Pick<PrismaClient, "notificationLog" | "order" | "tourBooking" | "b2BInquiry">;
 
@@ -44,6 +44,7 @@ async function loadOrder(db: Db, id: string) {
       shippingCity: true,
       shippingState: true,
       shippingPincode: true,
+      refundRequired: true,
       refundReason: true,
       items: { select: { quantityKg: true, product: { select: { name: true } } } },
     },
@@ -97,7 +98,11 @@ export function emailAfterPayment(
   if (outcome === "paid" || outcome === "already_paid") return paidOrder(db, id, options);
   return quietly(`refund for order ${id}`, async () => {
     const { order, alert } = await loadOrder(db, id);
+    // Nothing to chase once the refund is recorded.
+    if (order.refundRequired === false) return;
     if (outcome === "refund_required") {
+      // A payment reported again after the owner cancelled the order: they know already.
+      if (order.refundReason?.includes(ADMIN_CANCEL_NOTE)) return;
       const email = ownerRefundNeeded(alert, paymentId, order.refundReason);
       return sendOwnerAlert(db, `owner-refund:${id}`, email, options);
     }

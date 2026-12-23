@@ -39,6 +39,12 @@ test("an order becomes one row, without internal fields", () => {
     shippingPincode: "110001",
     shippingPhone: "+91 90000 00000",
     total: "1200.50",
+    refunds: [
+      { amount: "0.10", extraPayment: false },
+      { amount: "0.20", extraPayment: false },
+      // A second payment's refund is not out of the total.
+      { amount: "1200.50", extraPayment: true },
+    ],
     paymentStatus: "COMPLETED",
     status: "PACKED",
     refundRequired: false,
@@ -53,11 +59,12 @@ test("an order becomes one row, without internal fields", () => {
     paymentId: "secret-id",
   };
   const [headings, line] = ordersCsv([order]).slice(1).split("\r\n");
-  assert.equal(headings.split(",").length, 16);
+  assert.equal(headings.split(",").length, 17);
+  assert.match(headings, /"Total","Refunded","Payment status"/);
   assert.equal(
     line,
     '"CHP-TEST-1","2026-12-22 00:00","\'=Receiver","\'+91 90000 00000","account@example.com","1 Test Road, Block A",' +
-      '"Testville","Test State","110001","Royal Delicious 10 kg; Fuji 0.1 kg; Fuji 0.2 kg",10.3,1200.5,' +
+      '"Testville","Test State","110001","Royal Delicious 10 kg; Fuji 0.1 kg; Fuji 0.2 kg",10.3,1200.5,0.3,' +
       '"COMPLETED","Packed","No",""'
   );
 });

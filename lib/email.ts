@@ -189,7 +189,7 @@ export function ownerRefundNeeded(order: OrderAlert, paymentId: string, reason: 
     `REFUND NEEDED, do not ship: order ${order.orderNumber} (${rupees(order.total)})`,
     "Refund needed",
     html`<div class="warning-box">Money was received, but this order cannot be fulfilled. Do not pack or ship it.</div>
-<p>Refund the payment in the Razorpay dashboard, then mark the refund as done in admin. Call the buyer to explain.</p>
+<p>Refund the payment in the Razorpay dashboard, then record it in admin. Call the buyer to explain.</p>
 ${details([["Why", reason], ["Payment ID", paymentId], ...orderRows(order)])}
 ${adminButton("/admin/orders?status=refund")}`
   );

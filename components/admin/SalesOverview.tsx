@@ -46,7 +46,7 @@ export default function SalesOverview({ revenue, days, topProducts }: Pick<Dashb
             <Tile key={value} label={`Last ${value} days`} {...revenue[value]} />
           ))}
         </dl>
-        <p className="mt-2 text-sm text-mist-600">By order date. Cancelled and refunded orders are not counted.</p>
+        <p className="mt-2 text-sm text-mist-600">By order date. Cancelled and refunded orders are not counted, and part refunds are taken off.</p>
       </section>
 
       <div role="group" aria-label="Period for the chart and top products" className="grid grid-cols-3 gap-2 sm:w-80">

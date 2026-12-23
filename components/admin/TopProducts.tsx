@@ -9,7 +9,7 @@ export default function TopProducts({ period, products, otherProducts }: { perio
   return (
     <section className="card" aria-labelledby="top-products">
       <h2 id="top-products" className="text-lg">Top products</h2>
-      <p className="text-sm text-mist-600">Last {period} days, by item value. Shipping is not included.</p>
+      <p className="text-sm text-mist-600">Last {period} days, by item value. Shipping is not included and part refunds are not taken off.</p>
       {products.length === 0 ? (
         <p className="notice mt-3">No products sold in the last {period} days. They appear here once an order is paid.</p>
       ) : (

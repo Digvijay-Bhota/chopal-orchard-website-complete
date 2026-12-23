@@ -7,7 +7,7 @@ import { shortRupees } from "../lib/format";
 // 3.30 pm on 22 December in India, which starts at 18:30 UTC the day before.
 const NOW = new Date("2026-12-22T10:00:00Z");
 
-const paid = (at: string, total: number | string, items: object[] = []) => ({ total, createdAt: new Date(at), items });
+const paid = (at: string, total: number | string, items: object[] = [], id = at) => ({ id, total, createdAt: new Date(at), items });
 
 const item = (productId: string, quantityKg: number | string, totalPrice: number | string, name = productId) => ({
   productId,
@@ -33,7 +33,11 @@ const groups = [
 ];
 
 /** Stand-in that returns the given rows and records every query. */
-function fakeDb(revenueRows: object[] = [], stock: object[] = [{ id: "p1", name: "Test", stockKg: "12.50" }]) {
+function fakeDb(
+  revenueRows: object[] = [],
+  stock: object[] = [{ id: "p1", name: "Test", stockKg: "12.50" }],
+  refunds: () => object[] = () => []
+) {
   const calls: { name: string; args: any }[] = [];
   const answer = (name: string, result: (args: any) => unknown) => async (args: any) => {
     calls.push({ name, args });
@@ -45,6 +49,7 @@ function fakeDb(revenueRows: object[] = [], stock: object[] = [{ id: "p1", name:
       findMany: answer("order.findMany", (args) => (args.select.orderNumber ? [] : revenueRows)),
       groupBy: answer("order.groupBy", () => groups),
     },
+    orderRefund: { findMany: answer("orderRefund.findMany", refunds) },
     product: { findMany: answer("product.findMany", () => stock) },
     b2BInquiry: { count: answer("b2BInquiry.count", () => 2) },
     tourBooking: { count: answer("tourBooking.count", () => 4) },
@@ -99,6 +104,31 @@ test("money adds up without decimal drift", async () => {
   assert.equal((await loadDashboard(db, NOW)).revenue.today.revenue, 0.3);
 });
 
+const partRefund = (orderId: string, amount: string) => ({ orderId, amount, extraPayment: false });
+
+test("part refunds come off their order's day, in paise", async () => {
+  const rows = [paid("2026-12-22T01:00:00Z", "0.30", [], "a"), paid("2026-12-01T01:00:00Z", 100, [], "b")];
+  const refunds = () => [partRefund("a", "0.10"), partRefund("b", "20.00"), partRefund("b", "5.50")];
+  const { db, calls } = fakeDb(rows, [], refunds);
+  const data = await loadDashboard(db, NOW);
+  assert.deepEqual(data.revenue.today, { revenue: 0.2, orders: 1 });
+  assert.deepEqual(data.revenue[30], { revenue: 74.7, orders: 2 });
+  assert.equal(data.days.find((day) => day.date === "2026-12-01")!.revenue, 74.5);
+  // Only refunds out of the totals counted: a second payment was never in them.
+  const { where } = calls.find((call) => call.name === "orderRefund.findMany")!.args;
+  assert.equal(where.extraPayment, false);
+  assert.deepEqual(where.order, calls.find((call) => call.name === "order.findMany")!.args.where);
+});
+
+test("the dashboard loads before the refunds table exists, and not over another error", async () => {
+  const failing = (code: string) =>
+    fakeDb([paid("2026-12-22T01:00:00Z", 100)], [], () => {
+      throw Object.assign(new Error(`Sample ${code}`), { code });
+    }).db;
+  assert.equal((await loadDashboard(failing("P2021"), NOW)).revenue.today.revenue, 100);
+  await assert.rejects(loadDashboard(failing("P1001"), NOW), /P1001/);
+});
+
 test("the queries leave out unpaid, cancelled and refunded orders", async () => {
   const { db, calls } = fakeDb();
   await loadDashboard(db, NOW);
@@ -136,7 +166,7 @@ test("orders to ship and to refund are counted from the same single query", asyn
     ["status", "paymentStatus", "refundRequired"],
   ]);
   // Each query can cost a trip to the database, so adding one should be a decision.
-  assert.equal(calls.length, 9);
+  assert.equal(calls.length, 10);
 });
 
 test("new enquiries and booked tours from today in India are counted", async () => {

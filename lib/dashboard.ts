@@ -8,6 +8,7 @@ import {
 import { BOX_SIZES_KG } from "./boxes";
 import { PERIODS, type Period } from "./dashboardChart";
 import { problemEmails } from "./emailProblems";
+import { readRefunds, refundedPaise, toPaise } from "./refunds";
 
 /** The default largest single order, so less than this cannot fill one. */
 export const LOW_STOCK_KG = 50;
@@ -79,7 +80,7 @@ function topProducts(items: SoldItem[]) {
 
 /** Everything the admin dashboard shows. Days are India days. */
 export async function loadDashboard(
-  db: Pick<PrismaClient, "order" | "product" | "b2BInquiry" | "tourBooking" | "notificationLog">,
+  db: Pick<PrismaClient, "order" | "orderRefund" | "product" | "b2BInquiry" | "tourBooking" | "notificationLog">,
   now: Date
 ) {
   // Midnight UTC of today's India date, used to count calendar days.
@@ -88,6 +89,15 @@ export async function loadDashboard(
     new Date(today - (HISTORY_DAYS - 1 - i) * DAY_MS).toISOString().slice(0, 10)
   );
 
+  // There is no "paid at" column. Unpaid orders expire quickly, so the order date is close.
+  const sales = {
+    paymentStatus: PaymentStatus.COMPLETED,
+    status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+    createdAt: {
+      gte: new Date(today - (HISTORY_DAYS - 1) * DAY_MS - INDIA_OFFSET_MS),
+      lt: new Date(today + DAY_MS - INDIA_OFFSET_MS),
+    },
+  };
   const toRefund = { refundRequired: true };
   const oldest = { orderBy: { createdAt: "asc" as const }, take: 5 };
 
@@ -101,18 +111,12 @@ export async function loadDashboard(
     newEnquiries,
     upcomingTours,
     failedEmails,
+    partRefunds,
   ] = await Promise.all([
-    // There is no "paid at" column. Unpaid orders expire quickly, so the order date is close.
     db.order.findMany({
-      where: {
-        paymentStatus: PaymentStatus.COMPLETED,
-        status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
-        createdAt: {
-          gte: new Date(today - (HISTORY_DAYS - 1) * DAY_MS - INDIA_OFFSET_MS),
-          lt: new Date(today + DAY_MS - INDIA_OFFSET_MS),
-        },
-      },
+      where: sales,
       select: {
+        id: true,
         total: true,
         createdAt: true,
         items: { select: { productId: true, quantityKg: true, totalPrice: true, product: { select: { name: true } } } },
@@ -136,7 +140,9 @@ export async function loadDashboard(
     // Tour dates are stored as UTC midnight of the calendar day.
     db.tourBooking.count({ where: { status: BookingStatus.CONFIRMED, tourDate: { gte: new Date(today) } } }),
     db.notificationLog.count({ where: problemEmails(now) }),
+    readRefunds(db, { extraPayment: false, order: sales }),
   ]);
+  const refunded = refundedPaise(partRefunds);
 
   const countOrders = (matches: (group: (typeof groups)[number]) => boolean) =>
     groups.filter(matches).reduce((sum, group) => sum + group._count._all, 0);
@@ -146,7 +152,7 @@ export async function loadDashboard(
   for (const order of paid) {
     const day = totals.get(indiaDate(order.createdAt));
     if (!day) continue;
-    day.paise += Math.round(Number(order.total) * 100);
+    day.paise += toPaise(order.total) - (refunded.get(order.id) ?? 0);
     day.orders += 1;
   }
   const days = dates.map((date) => ({ date, ...totals.get(date)! }));

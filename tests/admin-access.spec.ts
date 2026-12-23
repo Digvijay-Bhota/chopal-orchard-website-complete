@@ -12,6 +12,8 @@ const ADMIN_API: [method: string, path: string][] = [
   ["POST", "/api/orders"],
   ["POST", "/api/orders/export"],
   ["GET", "/api/admin/orders/x"],
+  ["POST", "/api/admin/orders/x/cancel"],
+  ["POST", "/api/admin/orders/x/refund"],
   ["GET", "/api/admin/bookings"],
   ["PATCH", "/api/admin/bookings/x"],
   ["GET", "/api/admin/enquiries"],

@@ -124,6 +124,7 @@ model Order {
   refundReason      String?
   items             OrderItem[]
   user              User?         @relation(fields: [userId], references: [id])
+  refunds           OrderRefund[]
 
   @@map("orders")
 }
@@ -141,6 +142,21 @@ model OrderItem {
 
   @@index([productId], map: "order_items_productId_idx")
   @@map("order_items")
+}
+
+/// A refund made by hand elsewhere and written down here. The site moves no money.
+model OrderRefund {
+  id           String   @id @default(cuid())
+  orderId      String
+  reference    String   @unique
+  amount       Decimal  @db.Decimal(10, 2)
+  /// A refund of a second payment, which was never part of sales.
+  extraPayment Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_refunds")
 }
 
 model B2BInquiry {
