@@ -4,7 +4,7 @@
 // also preloads it on every page that prefetches the home page.
 
 import Link from "next/link";
-import { ORCHARD_PHOTOS, PhotoCredit } from "@/components/OrchardPhoto";
+import { ORCHARD_PHOTOS } from "@/components/OrchardPhoto";
 
 export default function HeroSection() {
   return (
@@ -22,7 +22,7 @@ export default function HeroSection() {
         alt=""
         className="absolute inset-0 h-full w-full object-cover"
       />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-pine-950/95 via-pine-950/80 to-pine-950/50" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-pine-950/90 via-pine-950/70 to-pine-950/30" />
       <div className="wrap relative z-10 pb-16 pt-14 md:pb-28 md:pt-24">
         <p className="eyebrow text-pine-200">Chopal, Shimla, Himachal Pradesh</p>
         <h1 className="max-w-2xl text-4xl leading-tight text-white md:text-6xl">
@@ -40,7 +40,6 @@ export default function HeroSection() {
           </Link>
         </div>
       </div>
-      <PhotoCredit photo={ORCHARD_PHOTOS.hero} className="relative z-10 px-4 pb-3 text-right text-pine-100" />
     </section>
   );
 }

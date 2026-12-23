@@ -181,25 +181,20 @@ test("an apple whose reviews cannot be read still has its structured data", asyn
   expect(data.aggregateRating).toBeUndefined();
 });
 
-test("our own resized photos are shown, with their credits", async ({ page, request }) => {
+test("our own resized photos are shown", async ({ page, request }) => {
   await page.goto("/");
-  const hero = page.locator('img[src="/photos/kotgarh-orchard-800.webp"]');
-  const tree = page.locator('img[src="/photos/apple-tree-800.webp"]');
+  const hero = page.locator('img[src="/photos/village-view-800.webp"]');
   await expect(hero).toHaveAttribute("fetchpriority", "high");
-  await expect(tree).toHaveAttribute("loading", "lazy");
-  await expect(page.locator('link[rel="preload"][as="image"][imagesrcset*="kotgarh-orchard"]')).toHaveCount(1);
-  await tree.scrollIntoViewIfNeeded();
-  for (const photo of [hero, tree]) {
+  await expect(page.locator('link[rel="preload"][as="image"][imagesrcset*="village-view"]')).toHaveCount(1);
+  for (const name of ["village-view", "apple-trees", "orchard-valley", "village-house", "courtyard"]) {
+    const photo = page.locator(`img[src="/photos/${name}-800.webp"]`);
+    if (name !== "village-view") await expect(photo).toHaveAttribute("loading", "lazy");
+    await photo.scrollIntoViewIfNeeded();
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     for (const entry of (await photo.getAttribute("srcset"))!.split(", ")) {
       const response = await request.get(entry.split(" ")[0]);
       expect(response.headers()["content-type"], entry).toBe("image/webp");
     }
-  }
-  for (const licence of ["CC BY 2.0", "CC BY-SA 4.0"]) {
-    const credit = page.locator("p").filter({ has: page.getByRole("link", { name: licence, exact: true }) });
-    await expect(credit).toContainText("resized");
-    await expect(credit.getByRole("link", { name: /Photo/i })).toHaveAttribute("href", /commons\.wikimedia\.org/);
   }
 });
 
