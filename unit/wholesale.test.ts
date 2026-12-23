@@ -1,6 +1,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { AppleVariety } from "@prisma/client";
 import { submitEnquiry } from "../lib/wholesale";
 
 const NOW = new Date("2026-12-23T10:00:00Z");
@@ -90,7 +91,7 @@ test("unreadable, overlong or impossible input is refused with 400", async () =>
     { ...valid, targetPrice: 1e9 },
     { ...valid, contractMonths: 1.5 },
     { ...valid, varieties: [] },
-    { ...valid, varieties: Array(7).fill("FUJI") },
+    { ...valid, varieties: Array(Object.keys(AppleVariety).length + 1).fill("FUJI") },
   ];
   for (const body of bad) {
     const { db, saved } = fakeDb();

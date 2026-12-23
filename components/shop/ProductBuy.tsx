@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Checkout from "./Checkout";
-import { OrderActions, ProductPhoto } from "./ProductParts";
+import { OrderActions, ProductPhoto, ReferencePhotoNote } from "./ProductParts";
 import type { Product } from "./types";
 import { useBoxSelection } from "./useBoxSelection";
 
@@ -15,6 +15,9 @@ export default function ProductBuy({ product, children }: { product: Product; ch
       <div className="mt-2 grid items-start gap-6 md:grid-cols-2 md:gap-8">
         <div className="min-w-0 overflow-hidden rounded-2xl border border-mist-200 bg-white">
           <ProductPhoto product={product} eager />
+          <div className="pb-2 empty:hidden">
+            <ReferencePhotoNote product={product} />
+          </div>
         </div>
         <div className="min-w-0 break-words">
           {children}
