@@ -33,7 +33,7 @@ test("privacy and terms cover what the shop does", async ({ page }) => {
 test("home sections are in order", async ({ page }) => {
   await page.goto("/");
   const ids = await page.locator("main > section[id]").evaluateAll((nodes) => nodes.map((n) => n.id));
-  expect(ids).toEqual(["our-apples", "how-it-works", "orchard", "varieties", "visit-us", "farm-stay", "b2b", "send-a-word"]);
+  expect(ids).toEqual(["our-apples", "how-it-works", "our-story", "orchard", "varieties", "visit-us", "farm-stay", "b2b", "send-a-word"]);
 });
 
 test("a visitor's note goes into the WhatsApp message", async ({ page }) => {
