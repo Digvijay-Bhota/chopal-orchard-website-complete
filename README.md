@@ -155,6 +155,9 @@ The browser tests need no database or accounts: their server loads
 `tests/fake-prisma.cjs`, which holds made-up records in memory, and
 `tests/fake-network.cjs`, which answers for Razorpay and refuses other calls out.
 
+GitHub Actions runs the same checks on every pull request and on pushes to
+`main` (`.github/workflows/ci.yml`), using made-up values and no secrets.
+
 ## 🌐 Deployment (Vercel + Supabase)
 
 ### Vercel Setup
