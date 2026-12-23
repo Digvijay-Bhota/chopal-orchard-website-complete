@@ -136,6 +136,18 @@ orderedProducts.set(REVIEWS_DOWN, product(REVIEWS_DOWN, "Sample Apple Reviews Do
 const reviews = [];
 const pick = (object, select) => Object.fromEntries(Object.keys(select).map((key) => [key, object[key]]));
 
+/** Like pick, but follows nested selects too, as the database would. */
+function project(value, select) {
+  if (Array.isArray(value)) return value.map((item) => project(item, select));
+  if (!value) return value;
+  return Object.fromEntries(
+    Object.entries(select).map(([key, wanted]) => [
+      key,
+      wanted?.select ? project(value[key], wanted.select) : value[key],
+    ])
+  );
+}
+
 /** The reviews that match, newest first. */
 function reviewsWhere(where = {}, args = where) {
   if (!only(where, ["productId", "isFeatured"])) throw unsupported(args);
@@ -329,10 +341,14 @@ client.PrismaClient = class FakePrismaClient {
     async findUnique(args) {
       const { where } = args;
       if (!only(args, ["where", "include", "select"]) || !only(where, ["id", "orderNumber"])) throw unsupported(args);
-      if (where.orderNumber === undefined) return orders.get(where.id) ?? null;
-      const key = /^REVIEW-([A-Z0-9-]+)$/.exec(where.orderNumber)?.[1];
+      const key = /^REVIEW-([A-Z0-9-]+)$/.exec(where.orderNumber ?? "")?.[1];
       if (key) addReviewOrder(key.toLowerCase());
-      return [...orders.values()].find((order) => order.orderNumber === where.orderNumber) ?? null;
+      const found =
+        where.orderNumber === undefined
+          ? orders.get(where.id)
+          : [...orders.values()].find((order) => order.orderNumber === where.orderNumber);
+      if (!found) return null;
+      return args.select ? project(found, args.select) : found;
     },
     async findFirst(args) {
       const { where } = args;

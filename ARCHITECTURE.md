@@ -43,7 +43,11 @@ Razorpay; images may come from any `https://` address.
    it is cancelled and marked "refund required" (refunds are made by hand)
 6. After the response, the buyer gets a confirmation and the owner an alert.
    Money that needs refunding (no stock, or a second payment) alerts the owner
-7. Customer follows the order at /track with order number and phone
+7. Customer follows the order at /track with order number and phone.
+   The page after payment (GET /api/orders/[id]) shows only the order number,
+   status, items, amounts and delivery date. Name, address, phone, email and
+   tracking need the order's phone number (POST /api/orders/[id]/details),
+   which shares the per-order guess limit with /track and reviews
 ```
 
 ---

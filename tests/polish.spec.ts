@@ -11,16 +11,8 @@ const order = {
   status: "PENDING",
   paymentStatus: "PENDING",
   total: "1200",
-  shippingName: "Test Buyer",
-  shippingAddress: "1 Test Road",
-  shippingCity: "Testville",
-  shippingState: "Test State",
-  shippingPincode: "110001",
-  shippingPhone: "••••••0000",
   deliveryDate: null,
-  trackingNumber: null,
-  trackingUrl: null,
-  items: [{ id: "i1", quantityKg: "10", product: { name: LONG_NAME } }],
+  items: [{ quantityKg: "10", product: { name: LONG_NAME } }],
 };
 const paid = { ...order, status: "PROCESSING", paymentStatus: "COMPLETED" };
 
@@ -158,6 +150,38 @@ test("after a few minutes unconfirmed, checks slow down and help is shown", asyn
   expect(api.calls).toBe(before);
   await page.clock.runFor(15_000);
   await expect.poll(() => api.calls).toBe(before + 1);
+});
+
+test("a timed check does not hide delivery details already shown", async ({ page }) => {
+  await page.clock.install();
+  const api = await stubOrder(page, order);
+  await page.route("**/api/orders/s1/details", (route) =>
+    route.fulfill({
+      json: {
+        shippingName: "Test Buyer",
+        shippingAddress: "1 Test Road",
+        shippingCity: "Testville",
+        shippingState: "Test State",
+        shippingPincode: "110001",
+        shippingPhone: "9000000000",
+        guestEmail: "buyer@example.test",
+        trackingNumber: "SAMPLE-TRACK",
+        trackingUrl: "https://courier.example/1",
+      },
+    })
+  );
+  await page.goto("/checkout/success?orderId=s1");
+  await page.getByLabel("Phone number used for the order").fill("9000000000");
+  await page.getByRole("button", { name: "Show delivery details" }).click();
+  await expect(page.getByRole("heading", { name: "Delivery details" })).toBeFocused();
+
+  api.reply = paid;
+  await page.clock.runFor(10_000);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thank you, your order is in");
+  await expect(page.locator("address")).toContainText("1 Test Road");
+  await expect(page.getByText("Tracking number: SAMPLE-TRACK")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Track shipment" })).toHaveAttribute("href", "https://courier.example/1");
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
 
 test("a second check does not start while one is running", async ({ page }) => {

@@ -149,7 +149,8 @@ These are things to check, not legal advice.
 Try on a real phone, on mobile data:
 
 - [ ] Home page, photos, menu, an apple's page and saving an apple.
-- [ ] Checkout with a UPI app, the success page, then Track my order.
+- [ ] Checkout with a UPI app, the success page (and "Show delivery details" with
+      the order's phone number), then Track my order.
 - [ ] Closing the payment window and trying again.
 - [ ] Sending a visit request, a wholesale enquiry and a review, then approving
       the review in admin.

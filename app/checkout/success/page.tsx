@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import CopyOrderNumber from "@/components/CopyOrderNumber";
+import DeliveryDetails from "@/components/DeliveryDetails";
 import { statusLabel } from "@/lib/orderStatus";
 import { whatsappLink } from "@/lib/site";
 
@@ -13,16 +14,8 @@ interface Order {
   paymentStatus: string;
   total: string | number;
   shippingCost?: string | number;
-  shippingName: string;
-  shippingAddress: string;
-  shippingCity: string;
-  shippingState: string;
-  shippingPincode: string;
-  shippingPhone: string;
   deliveryDate: string | null;
-  trackingNumber: string | null;
-  trackingUrl: string | null;
-  items?: { id: string; quantityKg: string | number; product?: { name: string } | null }[] | null;
+  items?: { quantityKg: string | number; product?: { name: string } | null }[] | null;
 }
 
 const FINAL = ["DELIVERED", "CANCELLED", "REFUNDED"];
@@ -228,8 +221,8 @@ function Success() {
             <dt className="text-mist-600">Status</dt>
             <dd className="text-right font-semibold">{statusLabel(order.status)}</dd>
           </div>
-          {order.items?.map((item) => (
-            <div key={item.id} className="flex justify-between gap-4">
+          {order.items?.map((item, index) => (
+            <div key={index} className="flex justify-between gap-4">
               <dt className="min-w-0 break-words text-mist-600">{item.product?.name ?? "Apples"}</dt>
               <dd className="shrink-0">{Number(item.quantityKg)} kg</dd>
             </div>
@@ -246,32 +239,15 @@ function Success() {
           </div>
         </dl>
 
-        <h3 className="mt-5 text-lg">Delivery to</h3>
-        <address className="mt-1 break-words text-sm not-italic text-mist-700">
-          {order.shippingName}
-          <br />
-          {order.shippingAddress}
-          <br />
-          {order.shippingCity}, {order.shippingState} {order.shippingPincode}
-          <br />
-          {order.shippingPhone}
-        </address>
-
         {order.deliveryDate && (
           <p className="mt-3 text-sm">
             Delivery date:{" "}
             {new Date(order.deliveryDate).toLocaleDateString("en-IN", { dateStyle: "long" })}
           </p>
         )}
-        {order.trackingNumber && (
-          <p className="mt-3 break-all text-sm">Tracking number: {order.trackingNumber}</p>
-        )}
-        {order.trackingUrl?.startsWith("https://") && (
-          <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="btn-outline mt-3">
-            Track shipment
-          </a>
-        )}
       </section>
+
+      {orderId && <DeliveryDetails key={orderId} orderId={orderId} />}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Link href="/" className="btn-primary">
