@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getSession } from "next-auth/react";
 import { Menu, Mountain, ShieldCheck, X } from "lucide-react";
+import { adminUsedHere } from "@/lib/adminHint";
 import { NAV_LINKS } from "@/lib/site";
 
 export default function SiteHeader() {
@@ -18,6 +19,7 @@ export default function SiteHeader() {
   // is only a shortcut: proxy.ts and each admin API check the account themselves.
   useEffect(() => {
     if (inAdminArea) return;
+    if (!adminUsedHere()) return setAdmin(false);
     let stale = false;
     getSession()
       .then((session) => !stale && setAdmin(session?.user?.role === "ADMIN"))

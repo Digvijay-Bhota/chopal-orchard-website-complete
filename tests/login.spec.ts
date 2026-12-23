@@ -72,12 +72,18 @@ test("signing in returns an admin to the page they asked for", async ({ page }) 
   await expect(page).toHaveURL("/admin/orders");
 });
 
-test("a visitor and a customer see no Admin link", async ({ page, context }) => {
-  for (const role of [undefined, "CUSTOMER"]) {
-    if (role) await signInAs(context, role);
-    const answered = page.waitForResponse("**/api/auth/session");
-    await page.goto("/");
-    await answered;
-    await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
-  }
+test("a visitor sees no Admin link and is sent no sign-in cookies", async ({ page, context }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+  expect(await context.cookies()).toEqual([]);
+});
+
+test("a customer account sees no Admin link, even where an admin has signed in before", async ({ page, context }) => {
+  await signInAs(context, "CUSTOMER");
+  await page.addInitScript(() => localStorage.setItem("chopal.admin", "1"));
+  const answered = page.waitForResponse("**/api/auth/session");
+  await page.goto("/");
+  await answered;
+  await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
 });

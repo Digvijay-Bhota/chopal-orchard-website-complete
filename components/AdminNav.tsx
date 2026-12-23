@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { signOut } from "next-auth/react";
+import { rememberAdmin } from "@/lib/adminHint";
 
 const LINKS = [
   ["/admin/dashboard", "Dashboard"],
@@ -18,10 +20,21 @@ const LINKS = [
 
 export default function AdminNav() {
   const pathname = usePathname();
-  if (pathname === "/admin/login") return null;
+  const signedIn = pathname !== "/admin/login";
+
+  // proxy.ts lets only an admin past the sign-in page.
+  useEffect(() => {
+    if (signedIn) rememberAdmin(true);
+  }, [signedIn]);
+
+  if (!signedIn) return null;
 
   // A full page load, so nothing from the signed-in session is left on screen.
-  const logOut = () => signOut({ redirect: false }).then(() => window.location.assign("/"));
+  const logOut = () =>
+    signOut({ redirect: false }).then(() => {
+      rememberAdmin(false);
+      window.location.assign("/");
+    });
 
   return (
     <div className="bg-pine-950 text-white print:hidden">
