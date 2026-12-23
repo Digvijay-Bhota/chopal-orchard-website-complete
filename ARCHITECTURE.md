@@ -60,7 +60,10 @@ Admin APIs also check for a signed-in administrator on the server.
 
 ```
 1. Visitor fills in the form on the home page
-2. POST /api/b2b or /api/bookings validates it and saves it
+2. POST /api/b2b or /api/bookings validates it and saves it.
+   A visit date cannot be before today in India, and a day holds 10 guests
+   across bookings that are not cancelled (counted under a per-date lock,
+   also when an admin reopens a cancelled booking)
 3. Admin lists, filters and updates it, and calls or messages the person
    (nothing is sent or charged automatically)
 ```

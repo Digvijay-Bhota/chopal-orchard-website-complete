@@ -18,7 +18,7 @@ const NOW = new Date("2026-12-22T19:00:00Z");
 const TODAY = new Date("2026-12-23T00:00:00Z");
 
 /** Stand-in for one table that records queries. */
-function fakeDb({ count = 1, row = { id: "x" } as object | null } = {}) {
+function fakeDb({ count = 1, row = { id: "x", tourDate: TODAY, guestCount: 2 } as object | null } = {}) {
   const calls: any = {};
   const table = {
     count: async () => 41,
@@ -27,6 +27,10 @@ function fakeDb({ count = 1, row = { id: "x" } as object | null } = {}) {
     findUnique: async () => row,
   };
   const db: any = { tourBooking: table, b2BInquiry: table };
+  // Only reopening a cancelled booking needs these. Its rules are tested in visits.test.ts.
+  db.$transaction = async (work: (tx: any) => unknown) => work(db);
+  db.$executeRaw = async () => 1;
+  Object.assign(table, { aggregate: async () => ({ _sum: { guestCount: 0 } }) });
   return { db, calls };
 }
 
