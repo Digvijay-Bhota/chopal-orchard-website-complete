@@ -1,36 +1,144 @@
 # 🍎 Chopal Apple Orchard
 
-An online shop and admin panel for an apple orchard in Chopal, Shimla, Himachal Pradesh.
+[![CI](https://github.com/Digvijay-Bhota/chopal-orchard-website-complete/actions/workflows/ci.yml/badge.svg)](https://github.com/Digvijay-Bhota/chopal-orchard-website-complete/actions/workflows/ci.yml)
 
-**Live demo:** https://chopal-orchard-website-complete.vercel.app (payments run in Razorpay test mode, so no real money moves)
+A full-stack online shop and admin panel for our apple orchard in Chopal, Shimla,
+Himachal Pradesh. Buyers order 5 kg or 10 kg boxes and track them; the owner runs
+orders, stock, visits and enquiries from one dashboard.
+
+**Live demo:** https://chopal-orchard-website-complete.vercel.app
+
+> **This is a working demo, not yet a trading shop.** Payments run in Razorpay test
+> mode, so no real money moves, and the prices and stock shown are dummy values.
+
+[Screenshots](#-screenshots) · [What it does](#-what-it-does) · [How payment works](#-how-a-payment-works) ·
+[Engineering](#-engineering-highlights) · [Run it locally](#-quick-start) ·
+[Architecture](ARCHITECTURE.md) · [Go-live checklist](GO_LIVE.md)
+
+## 📸 Screenshots
+
+### The shop
+
+| Home | Buy a box |
+|---|---|
+| ![Home page with a view from the village](docs/screenshots/hero.jpg) | ![Apple cards in the shop](docs/screenshots/shop.jpg) |
+
+| Order and delivery form | Varieties we grow |
+|---|---|
+| ![Order summary and delivery form](docs/screenshots/checkout.jpg) | ![Variety cards with photo credits](docs/screenshots/varieties.jpg) |
+
+| Our orchard |
+|---|
+| ![Our own photos of the orchard and village](docs/screenshots/orchard.jpg) |
+
+### On a phone
+
+| Home | Shop |
+|---|---|
+| <img src="docs/screenshots/phone-home.jpg" alt="Home page on a phone" width="300"> | <img src="docs/screenshots/phone-shop.jpg" alt="Shop on a phone" width="300"> |
+
+### Owner's admin panel
+
+These come from a local run filled with **made-up orders, buyers and sales figures**.
+The live admin panel needs the owner's login.
+
+| Needs attention | Sales |
+|---|---|
+| ![Admin dashboard: orders to ship, enquiries and visits](docs/screenshots/admin-dashboard.jpg) | ![Admin dashboard: paid revenue and daily chart](docs/screenshots/admin-sales.jpg) |
+
+| Orders | Products and stock |
+|---|---|
+| ![Admin order search and list](docs/screenshots/admin-orders.jpg) | ![Admin product list with stock](docs/screenshots/admin-products.jpg) |
+
+<sub>Variety photos in the screenshots are from Wikimedia Commons:
+[François Nguyen (CC BY 2.0)](https://commons.wikimedia.org/wiki/File:Red_Delicious_%28204%29.jpg),
+Ivar Leidus, CC BY-SA 4.0
+([Golden Delicious](https://commons.wikimedia.org/wiki/File:Golden_Delicious_apples.jpg),
+[Gala](https://commons.wikimedia.org/wiki/File:Royal_Gala_apples_-_whole_and_halved.jpg)),
+[Abrahami (CC BY-SA 2.5)](https://commons.wikimedia.org/wiki/File:Red_delicious_red_chief_apple.JPG),
+[National Fruit Collection (OGL 2)](https://commons.wikimedia.org/wiki/File:Cross_section_of_Oregon_Spur%2C_National_Fruit_Collection_%28acc._1982-188%29.jpg).
+They show the variety, not our own fruit.</sub>
 
 ## ✨ What it does
 
 **Customers**
 - Buy apples in 5 kg or 10 kg boxes and pay online with Razorpay
-- See the delivery charge for your pincode before paying
+- See the delivery charge for their pincode before paying
 - Track an order with the order number and phone number
 - Trace a box back to its harvest batch
+- See the varieties we grow; where there is no photo of one yet, a similar apple is
+  shown and the card says which
+- Review an apple they bought (shown after the owner approves it)
 - Request an orchard visit or send a wholesale enquiry
-- Request a farm stay, when the owner has opened them
+- Request a farm stay, once the owner opens them (closed for now)
 
 **Owner (admin)**
-- Dashboard with sales, orders to ship and low stock
+- Signs in once, then gets an **Admin** button in the site header
+- Dashboard with sales, orders to ship, refunds due and low stock
 - Order search, filters, status updates, packing slips and CSV export
-- Manage products, stock, harvest batches, visits, stay requests and enquiries
+- Manage products, stock, harvest batches, visits, stay requests, enquiries and reviews
+- See emails that failed and send them again
+
+## 💳 How a payment works
+
+```mermaid
+sequenceDiagram
+    participant B as Buyer
+    participant S as Server
+    participant D as Database
+    participant R as Razorpay
+    B->>S: Order details
+    S->>D: Lock product, check stock, hold it for 15 minutes
+    S->>R: Create payment order (amount worked out on the server)
+    B->>R: Pays in Razorpay Checkout
+    par whichever arrives first records it
+        B->>S: Verify payment
+    and
+        R->>S: Webhook
+    end
+    S->>D: Claim the pending order, then take stock
+    S-->>B: Confirmation and order number
+```
 
 ## 🧠 Engineering highlights
 
-- **Payments are verified on the server.** Razorpay signatures are checked before an order is marked paid.
-- **Delivery is priced on the server.** The charge comes from the pincode, never from the browser.
-- **Repeat webhooks are safe.** Only a pending order can be claimed as paid, so a second delivery of the same event changes nothing.
-- **No overselling.** Stock is held for 15 minutes during checkout and reduced only after payment.
-- **Private data stays private.** Admin pages and admin APIs require an admin login, and order search text is kept out of URLs.
-- **Testable without accounts.** Browser tests run against an in-memory fake database.
+| Problem | How it is handled |
+|---|---|
+| A buyer could fake a "paid" message | Razorpay signatures and the amount are checked on the server |
+| A buyer could change the price or delivery charge | Both are worked out on the server; delivery comes from the pincode |
+| Browser and webhook report the same payment | Only a pending order can be claimed, so the second report changes nothing |
+| Two people buy the last box | Stock changes queue on a database row lock, and checkout holds stock for 15 minutes |
+| Money arrives but the order cannot be filled | The order is cancelled and marked "refund required", and the owner is alerted |
+| An email could be sent twice, or lost | Each email has a fixed id and a log row; failed ones are listed for resending |
+| Someone guesses at orders | Order number and phone are both needed, and guesses are rate limited (Upstash when set up, per server instance otherwise) |
+| Outsiders reach admin pages | Admin pages and admin APIs both check for a signed-in admin |
+
+More detail, flow by flow, is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## ✅ How it is checked
+
+Every pull request runs a type check, unit tests, a production build and Playwright
+browser tests in [GitHub Actions](.github/workflows/ci.yml). The browser tests use an
+in-memory database and a stand-in for Razorpay, so they need no accounts and no secrets.
 
 ## 🛠️ Built with
 
-Next.js (App Router), TypeScript, Tailwind CSS, Prisma, PostgreSQL (Supabase), NextAuth, Razorpay, Playwright.
+| Layer | Tools |
+|---|---|
+| Web app | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS |
+| Data | PostgreSQL (Supabase), Prisma |
+| Payments and sign-in | Razorpay, NextAuth |
+| Email and limits | Resend, Upstash Redis (optional) |
+| Testing and hosting | Node test runner, Playwright, GitHub Actions, Vercel |
+
+## 🚧 Limits today
+
+- Payments are in test mode, and prices and stock are dummy values
+- No domain of its own yet, so customer email is not ready
+- Buyers have no accounts; they track orders with order number and phone
+- Refunds are made by hand in Razorpay; the site only records them
+- Three varieties still borrow a similar apple's photo, labelled on the card
+- Farm stays stay closed until the owner is ready to host
 
 ## 📁 Project Structure
 
@@ -48,6 +156,7 @@ app/
 ├── layout.tsx, metadata.ts, sitemap.ts, robots.ts
 components/               # Page sections; shop/ and admin/ subfolders
 lib/                      # Database, orders, payments, validation, email
+docs/screenshots/         # Pictures used in this README
 scripts/                  # Test data clean-up, run by hand
 prisma/                   # schema.prisma, seed.ts, sql/
 tests/                    # Playwright browser tests
@@ -189,24 +298,26 @@ or the browser blocks it. Photos may come from any `https://` address.
 
 1. Create account at [razorpay.com](https://razorpay.com)
 2. Generate API keys (Test → Live)
-3. Configure webhook URL: `https://chopalorchard.com/api/payment/webhook`
+3. Configure webhook URL: `https://YOUR-DOMAIN/api/payment/webhook`
    (events `payment.captured` and `order.paid`)
 4. Enable UPI, Cards, NetBanking
 
 ### Domain & SSL
 
-1. Purchase domain: `chopalorchard.com`
-2. Add to Vercel project
-3. Configure DNS (CNAME → cname.vercel-dns.com)
-4. Auto-SSL via Vercel
+The site has no domain of its own yet; the demo runs on the Vercel address. When you have one:
+
+1. Add it to the Vercel project and set the DNS records Vercel shows
+2. Set `SITE_URL` in `lib/site.ts` to it. Canonical links, the sitemap and share previews use it
+3. Point the Razorpay webhook and the Resend sender at it
 
 ## 📷 Photos
 
 The photos in `public/photos` are our own, taken in Chopal, resized and compressed with camera
 metadata (including GPS position) removed.
 
-The variety cards on the home page are the exception: their photos come from Wikimedia Commons, are
-loaded from Wikimedia, and each is credited with its licence on the card (`components/Varieties.tsx`).
+The apple photos on the variety cards and in the shop are the exception: they come from Wikimedia
+Commons, are loaded from Wikimedia, and each is credited with its licence where it is shown
+(`lib/varietyPhotos.ts`). Where one variety borrows another's photo, the page says so.
 
 ## 📝 License
 
