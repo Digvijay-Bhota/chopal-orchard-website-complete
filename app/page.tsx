@@ -3,6 +3,7 @@ import HeroSection from "@/components/HeroSection";
 import AppleShowcase from "@/components/AppleShowcase";
 import HowItWorks from "@/components/HowItWorks";
 import Orchard from "@/components/Orchard";
+import Varieties from "@/components/Varieties";
 import EcoTourismBooking from "@/components/EcoTourismBooking";
 import FarmStay from "@/components/FarmStay";
 import B2BInquiryForm from "@/components/B2BInquiryForm";
@@ -23,6 +24,7 @@ export default function Home() {
       <AppleShowcase />
       <HowItWorks />
       <Orchard />
+      <Varieties />
       <EcoTourismBooking paused={visitsPaused()} />
       <FarmStay open={farmStayOpen()} />
       <B2BInquiryForm paused={wholesalePaused()} />
