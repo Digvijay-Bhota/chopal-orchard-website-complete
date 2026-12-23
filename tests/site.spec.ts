@@ -118,3 +118,18 @@ test("with no business details set, none are shown and both forms are there", as
   await expect(page.locator("#visit-us").getByRole("button", { name: "Request visit" })).toBeVisible();
   await expect(page.locator("#b2b").getByRole("button", { name: "Send enquiry" })).toBeVisible();
 });
+
+test("a shop apple without its own photo shows the variety photo, with credit", async ({ page }) => {
+  const product = {
+    id: "p1", slug: "gala", name: "Gala", variety: "GALA", tagline: "Sample", description: "Sample",
+    pricePerKg: 250, comparePrice: null, stockKg: 100, isAvailable: true, isPreOrder: false,
+    preOrderOpens: null, preOrderCloses: null, harvestStart: null, harvestEnd: null, images: [],
+  };
+  await page.route("**/api/products", (route) => route.fulfill({ json: [product] }));
+  await page.goto("/");
+  const shop = page.locator("#our-apples");
+  await expect(shop.getByRole("button", { name: /10 kg box/ })).toBeVisible();
+  await expect(shop.getByText("Shows the variety, not our own fruit.")).toBeVisible();
+  await expect(shop.getByRole("link", { name: "Ivar Leidus" })).toBeVisible();
+  await expect(shop.getByRole("link", { name: "CC BY-SA 4.0" })).toBeVisible();
+});
