@@ -109,3 +109,50 @@ test("no payment order is made for bad details or too little stock", async ({ re
   expect(await create({ quantityKg: 7 })).toEqual([400, expect.stringMatching(/5 kg or 10 kg boxes/)]);
   expect(await create({})).toEqual([400, "Only 2 kg is available"]);
 });
+
+/** What the fake order holds that the link alone must not show. */
+const PRIVATE = ["Test Buyer", "1 Test Road", "Testville", "Test State", "110001", "9000000000", "0000", "buyer@example.test"];
+
+test("the link alone shows no contact or delivery details; the order phone does", async ({ page, request }, info) => {
+  const key = newKey();
+  // Its own address, so the limit on tries is not shared with other runs.
+  await page.setExtraHTTPHeaders({ "x-real-ip": `details-${info.project.name}-${key}` });
+  await webhook(request, captured(key));
+
+  const response = await request.get(`/api/orders/pay-${key}`);
+  expect(response.headers()["cache-control"]).toBe("no-store");
+  const { order: shown } = await response.json();
+  // The fake order has no delivery charge or date, so those are absent.
+  expect(Object.keys(shown).sort()).toEqual(["items", "orderNumber", "paymentStatus", "status", "total"]);
+  expect(shown.items).toEqual([{ quantityKg: 5, product: { name: "Sample Apple Ordered" } }]);
+  for (const value of PRIVATE.filter((value) => value !== "0000")) expect(await response.text()).not.toContain(value);
+  // The HTML as served, before any script has run.
+  const html = await (await request.get(`/checkout/success?orderId=pay-${key}`)).text();
+  for (const value of ["Test Buyer", "1 Test Road", "9000000000", "buyer@example.test"]) expect(html).not.toContain(value);
+
+  await page.goto(`/checkout/success?orderId=pay-${key}`);
+  const show = page.getByRole("button", { name: "Show delivery details" });
+  await expect(show).toBeVisible();
+  // The order number is made of hex digits, which could hold "0000" by chance.
+  const text = async () => (await page.locator("main").innerText()).replaceAll(`SAMPLE-${key}`, "");
+  for (const value of PRIVATE) expect(await text()).not.toContain(value);
+
+  const phone = page.getByLabel("Phone number used for the order");
+  await phone.fill("9111111111");
+  await show.click();
+  await expect(page.getByRole("alert").filter({ hasText: "does not match" })).toBeVisible();
+  for (const value of PRIVATE) expect(await text()).not.toContain(value);
+
+  await phone.fill("+91 90000 00000");
+  await show.click();
+  const address = page.locator("address");
+  for (const value of ["Test Buyer", "1 Test Road", "Testville", "110001", "9000000000", "buyer@example.test"]) {
+    await expect(address).toContainText(value);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  expect(page.url()).not.toContain("90000");
+
+  await page.reload();
+  await expect(show).toBeVisible();
+  await expect(address).toHaveCount(0);
+});

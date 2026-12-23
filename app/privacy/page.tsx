@@ -16,7 +16,7 @@ export default function Page() {
         items={[
           "For an order you give your name, email, phone number and delivery address. We save these with your order when you press Pay, even if you do not finish paying.",
           "Razorpay takes the payment, and its payment window is given your name, email and phone number. We keep the Razorpay order and payment IDs, the amounts and whether you paid. We do not see or store your card, bank or UPI PIN details.",
-          "The page shown after payment has a private link. Anyone with that link can see the order, including your name and delivery address and the last four digits of your phone number, so do not share it.",
+          "The page shown after payment has a private link. Anyone with that link can see the order number, its status, what was bought, the amounts and any delivery date, so do not share it. It shows your name, address, phone number, email and tracking details only after the phone number used for the order is entered.",
           "Track my order asks for your order number and phone number, and shows only the status and tracking link.",
         ]}
       />

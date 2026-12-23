@@ -6,6 +6,8 @@ import {
   PaymentStatus,
 } from "@prisma/client";
 import { emailOrderStatus } from "@/lib/emailEvents";
+import { readOrderId } from "@/lib/orderDetails";
+import { privateReply } from "@/lib/orderProof";
 
 type RouteContext = {
   params: Promise<{
@@ -14,13 +16,13 @@ type RouteContext = {
 };
 
 // ==================================================
-// GET — Fetch one order for customer tracking
+// GET — Fetch one order for the page after payment
 //
-// PUBLIC CUSTOMER TRACKING ENDPOINT
+// PUBLIC: anyone with the link can call this.
 //
-// Only return fields required by the customer
-// tracking page. Do not expose internal database,
-// authentication, payment, or Razorpay identifiers.
+// No name, contact, address or tracking details, and
+// no internal or payment identifiers. Those details
+// need the order's phone number: see ./details.
 // ==================================================
 
 export async function GET(
@@ -28,15 +30,10 @@ export async function GET(
   { params }: RouteContext
 ) {
   try {
-    const orderId = (await params).id;
+    const orderId = readOrderId((await params).id);
 
     if (!orderId) {
-      return NextResponse.json(
-        {
-          error: "Order ID is required",
-        },
-        { status: 400 }
-      );
+      return privateReply({ error: "Order not found" }, 404);
     }
 
     const order =
@@ -46,7 +43,6 @@ export async function GET(
         },
 
         select: {
-          id: true,
           orderNumber: true,
 
           status: true,
@@ -54,70 +50,30 @@ export async function GET(
 
           total: true,
           shippingCost: true,
-          currency: true,
-
-          shippingName: true,
-          shippingAddress: true,
-          shippingCity: true,
-          shippingState: true,
-          shippingPincode: true,
-          shippingPhone: true,
 
           deliveryDate: true,
-          trackingNumber: true,
-          trackingUrl: true,
-
-          createdAt: true,
-          updatedAt: true,
 
           items: {
             select: {
-              id: true,
               quantityKg: true,
-              unitPrice: true,
-              totalPrice: true,
-
-              product: {
-                select: {
-                  id: true,
-                  name: true,
-                  variety: true,
-                },
-              },
+              product: { select: { name: true } },
             },
           },
         },
       });
 
     if (!order) {
-      return NextResponse.json(
-        {
-          error: "Order not found",
-        },
-        { status: 404 }
-      );
+      return privateReply({ error: "Order not found" }, 404);
     }
 
-    return NextResponse.json({
-      success: true,
-      order: {
-        ...order,
-        // This link is public: show only the last 4 digits.
-        shippingPhone: order.shippingPhone.replace(/.(?=.{4})/g, "•"),
-      },
-    });
+    return privateReply({ success: true, order });
   } catch (error) {
     console.error(
       "[ORDER_FETCH_ERROR]",
       error
     );
 
-    return NextResponse.json(
-      {
-        error: "Failed to fetch order",
-      },
-      { status: 500 }
-    );
+    return privateReply({ error: "Failed to fetch order" }, 500);
   }
 }
 
