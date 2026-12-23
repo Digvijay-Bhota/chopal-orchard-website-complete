@@ -8,7 +8,8 @@ weeks, so start them first.
 - [ ] **Back up**, and make sure you know how to restore.
       *Check:* a recent backup is listed in Supabase, or you have your own dump.
 - [ ] **Apply `prisma/sql/001_stock_holds_and_refunds.sql`** in the SQL editor,
-      if not done. The code needs its columns. It is the only SQL file.
+      if not done. The code needs its columns. The files in `prisma/sql` are not
+      applied automatically.
       *Check:* this returns three rows:
       `select column_name from information_schema.columns where table_name = 'orders' and column_name in ('holdExpiresAt', 'refundRequired', 'refundReason');`
 - [ ] **Compare the live database with `prisma/schema.prisma`**, including the
@@ -22,10 +23,15 @@ weeks, so start them first.
       `pgbouncer=true`; `DIRECT_URL` is the direct one.
       *Check:* after deploying, the shop loads and the logs have no
       "prepared statement" errors.
-- [ ] **Close the public Supabase API.** The app does not use it. Turn on row
-      level security on every table, with no policies, or switch the Data API off.
-      *Check:* Supabase's security advisor is clean, and once a test order
-      exists this returns no rows:
+- [ ] **Close the public Supabase API.** The app does not use it. Apply
+      `prisma/sql/002_row_level_security.sql` in the SQL editor: it turns on row
+      level security on every table, with no policies. First run its "before"
+      check: the role in `DATABASE_URL` must own each table or bypass row level
+      security, or the site will see no rows. To undo, run the statement at the
+      end of the file. You can switch the Data API off as well.
+      *Check:* the two "after" queries in the file return no rows, Supabase's
+      security advisor shows no errors, and once a test order exists this
+      returns no rows:
       `curl "https://<project>.supabase.co/rest/v1/orders?select=id&limit=1" -H "apikey: <anon key>"`
       Then check the shop and admin still work.
 
