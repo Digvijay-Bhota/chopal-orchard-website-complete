@@ -7,6 +7,7 @@ import Varieties from "@/components/Varieties";
 import EcoTourismBooking from "@/components/EcoTourismBooking";
 import FarmStay from "@/components/FarmStay";
 import B2BInquiryForm from "@/components/B2BInquiryForm";
+import SendAWord from "@/components/SendAWord";
 import { HOME_TITLE, pageMetadata } from "@/lib/pageMetadata";
 import { farmStayOpen, visitsPaused, wholesalePaused } from "@/lib/pause";
 import { SITE_URL } from "@/lib/site";
@@ -28,6 +29,7 @@ export default function Home() {
       <EcoTourismBooking paused={visitsPaused()} />
       <FarmStay open={farmStayOpen()} />
       <B2BInquiryForm paused={wholesalePaused()} />
+      <SendAWord />
     </main>
   );
 }
