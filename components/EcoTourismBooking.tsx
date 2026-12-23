@@ -3,7 +3,9 @@
 import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
 import FormError from "@/components/FormError";
+import { ORCHARD_PHOTOS } from "@/components/OrchardPhoto";
 import PausedNotice from "@/components/PausedNotice";
+import Photo from "@/components/Photo";
 import SentNotice from "@/components/SentNotice";
 import { useToday } from "@/components/useToday";
 import { TOUR_MAX_GUESTS, TOUR_PRICE_PER_GUEST, TOUR_SLOTS, VISIT_SLOT } from "@/lib/tour";
@@ -59,6 +61,7 @@ export default function EcoTourismBooking({ paused = false }: { paused?: boolean
           <p className="text-sm text-mist-700">
             We host up to {TOUR_MAX_GUESTS} visitors a day. You do not pay online when you request a visit.
           </p>
+          <Photo {...ORCHARD_PHOTOS.courtyard} loading="lazy" className="mt-6 h-auto w-full rounded-2xl" />
         </div>
 
         {paused ? (

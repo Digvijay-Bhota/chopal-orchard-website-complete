@@ -1,47 +1,23 @@
 /**
- * Freely licensed photos of orchards in Himachal Pradesh, from Wikimedia Commons, resized and
- * compressed into public/photos. The licences require the credit, and to say it was changed.
- * Replace them with our own photos when we have them.
+ * Our own photos from Chopal (December 2026), resized and compressed into public/photos.
+ * The repo is public: export copies without camera metadata, which can hold the GPS position.
  */
-const copies = (name: string) => [480, 800, 1280].map((width) => `/photos/${name}-${width}.webp ${width}w`).join(", ");
+const photo = (name: string, height: number, sizes: string, alt: string, widths = [480, 800, 1280]) => ({
+  src: `/photos/${name}-800.webp`,
+  srcSet: widths.map((width) => `/photos/${name}-${width}.webp ${width}w`).join(", "),
+  sizes,
+  width: 1280,
+  height,
+  alt,
+});
+
+const HALF = "(min-width: 768px) 560px, calc(100vw - 2rem)";
+const QUARTER = "(min-width: 768px) 280px, (min-width: 640px) 50vw, calc(100vw - 2rem)";
 
 export const ORCHARD_PHOTOS = {
-  hero: {
-    src: "/photos/kotgarh-orchard-800.webp",
-    srcSet: copies("kotgarh-orchard"),
-    sizes: "100vw",
-    width: 1280,
-    height: 854,
-    alt: "Red apples on the branches of an orchard in Kotgarh",
-    credit: "Orchard in Kotgarh, Shimla district. Photo: Ashish Gupta",
-    source: "https://commons.wikimedia.org/wiki/File:Apple_orchards_in_Kotgarh_(21487239943).jpg",
-    license: "CC BY 2.0",
-    licenseUrl: "https://creativecommons.org/licenses/by/2.0/",
-  },
-  tree: {
-    src: "/photos/apple-tree-800.webp",
-    srcSet: copies("apple-tree"),
-    sizes: "(min-width: 768px) 480px, calc(100vw - 2rem)",
-    width: 1280,
-    height: 960,
-    alt: "An apple tree full of fruit under a blue sky",
-    credit: "Representative photo: Hiteshsamm",
-    source: "https://commons.wikimedia.org/wiki/File:Apple_tree_loaded.jpg",
-    license: "CC BY-SA 4.0",
-    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
-  },
+  hero: photo("village-view", 591, "100vw", "Village homes in front of the mountains around Chopal", [480, 800, 1280, 1920]),
+  trees: photo("apple-trees", 960, HALF, "Apple trees on a hillside in Chopal, bare for winter"),
+  valley: photo("orchard-valley", 853, QUARTER, "An orchard slope above the valley in evening sun"),
+  house: photo("village-house", 853, QUARTER, "A slate-roofed house behind a stack of dry grass"),
+  courtyard: photo("courtyard", 591, HALF, "The courtyard of a blue wooden house with a slate roof"),
 };
-
-export function PhotoCredit({ photo, className = "" }: { photo: (typeof ORCHARD_PHOTOS)["hero"]; className?: string }) {
-  return (
-    <p className={`text-xs ${className}`}>
-      <a className="underline" href={photo.source} target="_blank" rel="noopener noreferrer">
-        {photo.credit}
-      </a>
-      {", resized, "}
-      <a className="underline" href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">
-        {photo.license}
-      </a>
-    </p>
-  );
-}

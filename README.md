@@ -200,12 +200,10 @@ or the browser blocks it. Photos may come from any `https://` address.
 3. Configure DNS (CNAME → cname.vercel-dns.com)
 4. Auto-SSL via Vercel
 
-## 📷 Photo credits
+## 📷 Photos
 
-Orchard photos from Wikimedia Commons, resized and compressed (the copies are in `public/photos`):
-
-- [Apple orchards in Kotgarh](https://commons.wikimedia.org/wiki/File:Apple_orchards_in_Kotgarh_(21487239943).jpg) by Ashish Gupta, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
-- [Apple tree loaded](https://commons.wikimedia.org/wiki/File:Apple_tree_loaded.jpg) by Hiteshsamm, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+The photos in `public/photos` are our own, taken in Chopal, resized and compressed with camera
+metadata (including GPS position) removed.
 
 ## 📝 License
 
