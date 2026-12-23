@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PolicyPage, { PolicySection } from "@/components/PolicyPage";
+import { EMAIL_KEPT_DAYS } from "@/lib/emailRetention";
 import { pageMetadata } from "@/lib/pageMetadata";
 
 export const metadata: Metadata = pageMetadata(
@@ -58,6 +59,7 @@ export default function Page() {
           "We use Resend to email you about your order: when it is paid, sent and delivered.",
           "Resend also emails us about paid orders, refunds, visit requests and wholesale enquiries. These emails contain the details, such as your name and phone number.",
           "A copy of each of these emails is kept in our database.",
+          `After ${EMAIL_KEPT_DAYS} days, at the next daily clean-up, we remove the address, subject and text from that copy. A record with a reference, status and dates stays, so the same email is not sent twice.`,
         ]}
       />
       <PolicySection
@@ -80,7 +82,7 @@ export default function Page() {
       <PolicySection
         heading="Your choices"
         items={[
-          "Orders, requests, reviews and email copies are not deleted automatically. We keep records for as long as needed to serve your order and meet legal duties.",
+          "Orders, requests and reviews are not deleted automatically. We keep records for as long as needed to serve your order and meet legal duties.",
           "Message us on WhatsApp to see, correct or delete your information.",
         ]}
       />

@@ -9,6 +9,7 @@ export const E2E_SECRET = "fake-secret-for-browser-tests-only";
 export const E2E_ADMIN_PASSWORD = "made-up-password-for-tests";
 export const E2E_RAZORPAY_SECRET = "fake-razorpay-secret";
 export const E2E_WEBHOOK_SECRET = "fake-webhook-secret";
+export const E2E_CRON_SECRET = "fake-cron-secret";
 /** Where the fake Resend writes each email it is given. */
 export const E2E_OUTBOX = join(tmpdir(), "chopal-e2e-outbox.jsonl");
 export default defineConfig({
@@ -47,6 +48,7 @@ export default defineConfig({
       EMAIL_FROM: "Sample Shop <shop@example.test>",
       OWNER_ALERT_EMAIL: "owner@example.test",
       E2E_OUTBOX,
+      CRON_SECRET: E2E_CRON_SECRET,
       UPSTASH_REDIS_REST_URL: "",
       UPSTASH_REDIS_REST_TOKEN: "",
       OPENWEATHERMAP_API_KEY: "",

@@ -52,7 +52,9 @@ afterEach(() => {
 const matches = (row: any, where: any): boolean =>
   Object.entries(where).every(([key, value]: [string, any]) => {
     if (key === "OR") return value.some((one: any) => matches(row, one));
-    if (value && typeof value === "object") return row[key] !== null && row[key] < value.lt;
+    if (value && typeof value === "object") {
+      return "not" in value ? row[key] !== value.not : row[key] !== null && row[key] < value.lt;
+    }
     return row[key] === value;
   });
 
@@ -69,10 +71,9 @@ function fakeDb(records: { order?: object; booking?: object; enquiry?: object } 
         return { id: data.id };
       },
       async updateMany({ where, data }: any) {
-        const row = rows.get(where.id);
-        if (!row || !matches(row, where)) return { count: 0 };
-        Object.assign(row, data);
-        return { count: 1 };
+        const found = [...rows.values()].filter((row) => matches(row, where));
+        found.forEach((row) => Object.assign(row, data));
+        return { count: found.length };
       },
       async findUnique({ where, select }: any) {
         const row = rows.get(where.id);

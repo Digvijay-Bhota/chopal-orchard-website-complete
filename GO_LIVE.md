@@ -44,11 +44,21 @@ weeks, so start them first.
 - [ ] **Set for Production:** `DATABASE_URL`, `DIRECT_URL`, `NEXTAUTH_SECRET`,
       `NEXTAUTH_URL`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
       `RAZORPAY_WEBHOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`,
-      `OWNER_ALERT_EMAIL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
+      `OWNER_ALERT_EMAIL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`,
+      `CRON_SECRET`.
       Optional: `OPENWEATHERMAP_API_KEY`, `MAX_ORDER_KG`
       (see `.env.example`). Redeploy after changing any.
 - [ ] **`NEXTAUTH_SECRET`** is long and random (`openssl rand -base64 32`), and
       not used anywhere else.
+- [ ] **`CRON_SECRET`** is another such value (`openssl rand -base64 32`). Set it
+      for Production and redeploy. Once a day, at 21:30 UTC (3:00 am in India;
+      some plans run it any time in that hour), `vercel.json` has Vercel remove
+      the address, subject and text from email log rows older than 90 days.
+      Without the secret nothing is removed, though the privacy page says it is.
+      A failed email that old can no longer be sent again.
+      *Check:* the Cron Jobs page in the Vercel project settings lists
+      `/api/cron/email-log`; after a run (or press **Run**), its log shows
+      status 200.
 - [ ] **Domain:** `NEXTAUTH_URL` is the real `https://` address, and `SITE_URL`
       in `lib/site.ts` (now `https://chopalorchard.com`) is the same domain.
       *Check:* admin sign-in works; `/sitemap.xml` and the "Open in admin" link

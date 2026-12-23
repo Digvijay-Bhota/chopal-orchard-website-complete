@@ -187,6 +187,7 @@ test("failed emails and ones cut off over 10 minutes ago are counted", async () 
   assert.equal((await loadDashboard(db, NOW)).failedEmails, 3);
   assert.deepEqual(calls.find((call) => call.name === "notificationLog.count")!.args.where, {
     type: "EMAIL",
+    body: { not: "" },
     OR: [{ status: "FAILED" }, { status: "PENDING", error: { lt: "attempt 2026-12-22T09:50:00.000Z" } }],
   });
 });

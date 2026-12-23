@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { test, expect, type APIRequestContext, type BrowserContext } from "@playwright/test";
 import { indiaDate } from "../lib/dashboard";
-import { E2E_OUTBOX } from "../playwright.config";
+import { E2E_CRON_SECRET, E2E_OUTBOX } from "../playwright.config";
 import { captured, signInAs, verify, webhook } from "./helpers";
 
 // Emails from the real routes, with the fake database and a fake Resend (see the fake-*.cjs files).
@@ -154,4 +154,17 @@ test("a failed enquiry alert does not fail the enquiry", async ({ context, reque
   const body = await response.json();
   expect(Object.keys(body)).toEqual(["inquiryNumber"]);
   await expectFailedAlert(context, companyName, body.inquiryNumber);
+});
+
+test("the email log clean-up answers only the cron secret", async ({ request }) => {
+  const call = (headers?: Record<string, string>) => request.get("/api/cron/email-log", { headers, maxRedirects: 0 });
+  expect((await call()).status()).toBe(401);
+  expect((await call({ authorization: "Bearer wrong" })).status()).toBe(401);
+  expect((await request.get(`/api/cron/email-log?secret=${E2E_CRON_SECRET}`)).status()).toBe(401);
+
+  const response = await call({ authorization: `Bearer ${E2E_CRON_SECRET}` });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toBe("no-store");
+  // Every email here is new, so none is emptied.
+  expect(await response.json()).toEqual({ blanked: 0 });
 });
