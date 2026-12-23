@@ -16,8 +16,9 @@ export default function OurStory() {
             Italy.
           </p>
           <p>
-            We are in Chopal. Nanu&apos;s orchard is at about 2,068 metres, and the trees at our home are higher up, at
-            about 2,300 metres. The work runs all year, and we pick by hand.
+            We are in Chopal. Pine forest surrounds our village, and the houses stand well apart, each with its orchard
+            around it. Nanu&apos;s orchard is at about 2,068 metres, the trees at our home are at over 2,400 metres, and
+            the top of our village reaches close to 3,000 metres. The work runs all year, and we pick by hand.
           </p>
         </div>
       </div>
