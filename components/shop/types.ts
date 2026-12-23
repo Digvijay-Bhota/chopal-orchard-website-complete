@@ -5,6 +5,7 @@ export interface Product {
   id: string;
   slug: string;
   name: string;
+  variety?: string;
   tagline: string;
   description: string;
   pricePerKg: number;

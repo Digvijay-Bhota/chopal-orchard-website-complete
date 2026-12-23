@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { AppleVariety } from "@prisma/client";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/products", (route) => route.fulfill({ json: [] }));
@@ -91,7 +92,7 @@ test("a failed product load can be retried", async ({ page }) => {
 test("a wholesale enquiry cannot list more varieties than there are", async ({ request }, info) => {
   const response = await request.post("/api/b2b", {
     headers: { "x-real-ip": `e2e-b2b-${info.project.name}` },
-    data: { varieties: Array(7).fill("FUJI") },
+    data: { varieties: Array(Object.keys(AppleVariety).length + 1).fill("FUJI") },
   });
   expect(response.status()).toBe(400);
   expect((await response.json()).error).toBe("Choose from the listed varieties");
@@ -116,4 +117,19 @@ test("with no business details set, none are shown and both forms are there", as
   await page.goto("/");
   await expect(page.locator("#visit-us").getByRole("button", { name: "Request visit" })).toBeVisible();
   await expect(page.locator("#b2b").getByRole("button", { name: "Send enquiry" })).toBeVisible();
+});
+
+test("a shop apple without its own photo shows the variety photo, with credit", async ({ page }) => {
+  const product = {
+    id: "p1", slug: "gala", name: "Gala", variety: "GALA", tagline: "Sample", description: "Sample",
+    pricePerKg: 250, comparePrice: null, stockKg: 100, isAvailable: true, isPreOrder: false,
+    preOrderOpens: null, preOrderCloses: null, harvestStart: null, harvestEnd: null, images: [],
+  };
+  await page.route("**/api/products", (route) => route.fulfill({ json: [product] }));
+  await page.goto("/");
+  const shop = page.locator("#our-apples");
+  await expect(shop.getByRole("button", { name: /10 kg box/ })).toBeVisible();
+  await expect(shop.getByText("Shows the variety, not our own fruit.")).toBeVisible();
+  await expect(shop.getByRole("link", { name: "Ivar Leidus" })).toBeVisible();
+  await expect(shop.getByRole("link", { name: "CC BY-SA 4.0" })).toBeVisible();
 });

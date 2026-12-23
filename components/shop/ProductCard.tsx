@@ -4,7 +4,7 @@ import Link from "next/link";
 import LinkPending from "@/components/LinkPending";
 import { productPath } from "@/lib/site";
 import FavouriteButton from "./FavouriteButton";
-import { HarvestDates, OrderActions, PricePerKg, ProductPhoto, StatusBadge } from "./ProductParts";
+import { HarvestDates, OrderActions, PricePerKg, ProductPhoto, ReferencePhotoNote, StatusBadge } from "./ProductParts";
 import type { Product } from "./types";
 
 export default function ProductCard({
@@ -27,6 +27,7 @@ export default function ProductCard({
         <ProductPhoto product={product} />
         <LinkPending className="absolute right-3 top-3 !h-8 !w-8 rounded-full bg-white p-1.5" />
       </Link>
+      <ReferencePhotoNote product={product} />
       <div className="break-words p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <StatusBadge product={product} />

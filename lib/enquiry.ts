@@ -18,7 +18,18 @@ export const VARIETIES: Record<string, string> = {
   DARK_BARON: "Dark Baron",
 };
 
-export const ALL_VARIETIES: Record<string, string> = { ...VARIETIES, FUJI: "Fuji", GRANNY_SMITH: "Granny Smith" };
+export const ALL_VARIETIES: Record<string, string> = {
+  ...VARIETIES,
+  FUJI: "Fuji",
+  GRANNY_SMITH: "Granny Smith",
+  CHINESE_GOLDEN: "Chinese Golden",
+  GALA: "Gala",
+  RED_CHIEF: "Red Chief",
+  SUPER_CHIEF: "Super Chief",
+  SCARLET_SPUR: "Scarlet Spur",
+  OREGON_SPUR: "Oregon Spur",
+  JEROMINE: "Jeromine",
+};
 
 /** The readable name of a stored variety. */
 export const varietyName = (variety: string) => ALL_VARIETIES[variety] ?? variety;

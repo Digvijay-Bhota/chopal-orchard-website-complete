@@ -2,13 +2,31 @@
 
 import { MessageCircle } from "lucide-react";
 import Photo from "@/components/Photo";
+import PhotoCredit from "@/components/PhotoCredit";
 import { BOX_SIZES_KG, boxPrice } from "@/lib/boxes";
 import { sizedImage } from "@/lib/image";
 import { whatsappLink } from "@/lib/site";
+import { thumb, varietyPhoto } from "@/lib/varietyPhotos";
 import { day, orderStatus, rupees, type Product } from "./types";
 
 export function ProductPhoto({ product, eager }: { product: Product; eager?: boolean }) {
   const image = product.images[0];
+  const reference = image ? undefined : varietyPhoto(product.variety);
+  if (reference) {
+    return (
+      <Photo
+        src={thumb(reference, 500)}
+        srcSet={`${thumb(reference, 500)} 500w, ${reference.large ?? thumb(reference, 960)} 960w`}
+        sizes="(min-width: 768px) 480px, 100vw"
+        width={800}
+        height={600}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        alt={`${product.name} apples`}
+        className={`aspect-[4/3] h-auto w-full ${reference.fit ?? "object-cover"}`}
+      />
+    );
+  }
   if (!image) {
     return (
       <div className="flex aspect-[4/3] items-center justify-center bg-mist-100 text-sm text-mist-600">
@@ -28,6 +46,18 @@ export function ProductPhoto({ product, eager }: { product: Product; eager?: boo
       alt={product.name}
       className="aspect-[4/3] h-auto w-full object-cover"
     />
+  );
+}
+
+/** Goes under ProductPhoto, outside any link to the product: it has links of its own. */
+export function ReferencePhotoNote({ product }: { product: Product }) {
+  const reference = product.images[0] ? undefined : varietyPhoto(product.variety);
+  if (!reference) return null;
+  return (
+    <div className="px-3 pt-2">
+      <p className="text-xs text-mist-600">Shows the variety, not our own fruit.</p>
+      <PhotoCredit photo={reference} />
+    </div>
   );
 }
 

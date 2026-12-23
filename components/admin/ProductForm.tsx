@@ -39,6 +39,13 @@ const VARIETIES = [
   ["DARK_BARON", "Dark Baron"],
   ["FUJI", "Fuji"],
   ["GRANNY_SMITH", "Granny Smith"],
+  ["CHINESE_GOLDEN", "Chinese Golden"],
+  ["GALA", "Gala"],
+  ["RED_CHIEF", "Red Chief"],
+  ["SUPER_CHIEF", "Super Chief"],
+  ["SCARLET_SPUR", "Scarlet Spur"],
+  ["OREGON_SPUR", "Oregon Spur"],
+  ["JEROMINE", "Jeromine"],
 ];
 
 /** Adds a product, or edits one when `product` is given. */
