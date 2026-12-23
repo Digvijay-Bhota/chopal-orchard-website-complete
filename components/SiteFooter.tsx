@@ -9,7 +9,8 @@ const POLICIES = ["Contact", "Shipping", "Refund", "Privacy", "Terms"];
 
 const item = "inline-flex min-h-11 min-w-11 items-center text-mist-200 hover:text-white hover:underline";
 
-export default function SiteFooter() {
+/** `business` holds the owner's details that are set, ready to read. */
+export default function SiteFooter({ business = [] }: { business?: string[] }) {
   if (usePathname()?.startsWith("/admin")) return null;
 
   return (
@@ -59,6 +60,14 @@ export default function SiteFooter() {
           </ul>
         </nav>
       </div>
+
+      {business.length > 0 && (
+        <ul className="wrap mt-8 space-y-1 [overflow-wrap:anywhere]">
+          {business.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
     </footer>
   );
 }

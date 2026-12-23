@@ -7,6 +7,7 @@ import EcoTourismBooking from "@/components/EcoTourismBooking";
 import FarmStay from "@/components/FarmStay";
 import B2BInquiryForm from "@/components/B2BInquiryForm";
 import { HOME_TITLE, pageMetadata } from "@/lib/pageMetadata";
+import { visitsPaused, wholesalePaused } from "@/lib/pause";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata(
@@ -22,9 +23,9 @@ export default function Home() {
       <AppleShowcase />
       <HowItWorks />
       <Orchard />
-      <EcoTourismBooking />
+      <EcoTourismBooking paused={visitsPaused()} />
       <FarmStay />
-      <B2BInquiryForm />
+      <B2BInquiryForm paused={wholesalePaused()} />
     </main>
   );
 }

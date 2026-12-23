@@ -86,3 +86,15 @@ test("a traced box shows the variety as a readable name", async ({ page }) => {
   await expect(trace.getByRole("heading", { name: "Sample Apple (SAMPLE-1)" })).toBeVisible();
   await expect(trace.getByText("Golden Delicious", { exact: true })).toBeVisible();
 });
+
+test("with no business details set, none are shown and both forms are there", async ({ page }) => {
+  for (const path of ["/", "/contact"]) {
+    await page.goto(path);
+    for (const text of [/FSSAI/, /GSTIN/, /Grievance/, /Legal name/]) {
+      await expect(page.locator("body")).not.toContainText(text);
+    }
+  }
+  await page.goto("/");
+  await expect(page.locator("#visit-us").getByRole("button", { name: "Request visit" })).toBeVisible();
+  await expect(page.locator("#b2b").getByRole("button", { name: "Send enquiry" })).toBeVisible();
+});

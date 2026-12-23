@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { AppleVariety, BusinessType, PackagingType, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { privateReply } from "./orderProof";
+import { WHOLESALE_PAUSED_MESSAGE, wholesalePaused } from "./pause";
 import { allow, clientIp } from "./rateLimit";
 import { visitDay } from "./visits";
 
@@ -80,6 +81,8 @@ export async function submitEnquiry(
   onSaved: (id: string) => void = () => {},
   now = new Date()
 ) {
+  // Before anything else: nothing is counted, read or saved while paused.
+  if (wholesalePaused()) return privateReply({ error: WHOLESALE_PAUSED_MESSAGE }, 503);
   if (!(await allow(`b2b:${clientIp(request)}`, 5, 10 * 60))) {
     return privateReply({ error: "Too many requests. Please wait a few minutes and try again." }, 429);
   }

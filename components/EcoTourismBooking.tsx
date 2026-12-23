@@ -3,13 +3,14 @@
 import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
 import FormError from "@/components/FormError";
+import PausedNotice from "@/components/PausedNotice";
 import SentNotice from "@/components/SentNotice";
 import { useToday } from "@/components/useToday";
 import { TOUR_MAX_GUESTS, TOUR_PRICE_PER_GUEST, TOUR_SLOTS, VISIT_SLOT } from "@/lib/tour";
 
 const EMPTY = { guestName: "", guestPhone: "", guestEmail: "", visitDate: "", tourSlot: VISIT_SLOT };
 
-export default function EcoTourismBooking() {
+export default function EcoTourismBooking({ paused = false }: { paused?: boolean }) {
   const [form, setForm] = useState(EMPTY);
   // Kept as typed: turning an empty box into 1 made "3" become "13".
   const [guests, setGuests] = useState("2");
@@ -60,7 +61,9 @@ export default function EcoTourismBooking() {
           </p>
         </div>
 
-        {reference ? (
+        {paused ? (
+          <PausedNotice title="Visit requests are paused for now." ask="Hi! I would like to visit the orchard." />
+        ) : reference ? (
           <SentNotice title="Request received">
             <p className="mt-2 font-bold">Reference: {reference}</p>
             <p className="mt-2">

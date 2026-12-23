@@ -6,6 +6,7 @@ import "./globals.css";
 import { jsonLd } from "@/lib/jsonLd";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { businessDetails, businessLines } from "@/lib/business";
 
 /** Root layout: fonts, structured data, header, footer and analytics. */
 
@@ -47,7 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <div id="content" tabIndex={-1}>
           {children}
         </div>
-        <SiteFooter />
+        <SiteFooter business={businessLines(businessDetails())} />
         <SiteAnalytics />
       </body>
     </html>

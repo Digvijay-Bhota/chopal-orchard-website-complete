@@ -5,6 +5,7 @@
 import { FormEvent, useState } from "react";
 import Field from "@/components/Field";
 import FormError from "@/components/FormError";
+import PausedNotice from "@/components/PausedNotice";
 import SentNotice from "@/components/SentNotice";
 import { useToday } from "@/components/useToday";
 import { BUSINESS_TYPES, FREQUENCIES, PACKAGING, VARIETIES } from "@/lib/enquiry";
@@ -27,7 +28,7 @@ function Select({ id, label, options, ...props }: { id: string; label: string; o
   );
 }
 
-export default function B2BInquiryForm() {
+export default function B2BInquiryForm({ paused = false }: { paused?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [number, setNumber] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -88,7 +89,13 @@ export default function B2BInquiryForm() {
         <h2 className="section-title">Buying in bulk?</h2>
         <p className="lead">Tell us what you need and we will contact you.</p>
 
-        {number !== null ? (
+        {paused ? (
+          <PausedNotice
+            title="Wholesale enquiries are paused for now."
+            ask="Hi! I would like to buy apples in bulk."
+            className="mt-8"
+          />
+        ) : number !== null ? (
           <SentNotice title="Enquiry sent" className="mt-8">
             {number && <p className="mt-2 font-bold">Enquiry number: {number}</p>}
             <p className="mt-2">We will review it and get back to you.</p>

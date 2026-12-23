@@ -8,7 +8,7 @@ import { test } from "node:test";
 const root = join(__dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-const sources = ["app", "lib", "components", "prisma"]
+const sources = ["app", "lib", "components", "prisma", "scripts"]
   .flatMap((folder) =>
     readdirSync(join(root, folder), { recursive: true, encoding: "utf8" }).map((file) => join(folder, file))
   )

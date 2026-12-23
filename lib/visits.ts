@@ -6,6 +6,7 @@ import { z } from "zod";
 import { indiaDate } from "./dashboard";
 import { privateReply } from "./orderProof";
 import { TX_OPTIONS } from "./orders";
+import { VISITS_PAUSED_MESSAGE, visitsPaused } from "./pause";
 import { allow, clientIp } from "./rateLimit";
 import { TOUR_MAX_GUESTS, TOUR_PRICE_PER_GUEST, VISIT_SLOT } from "./tour";
 
@@ -125,6 +126,8 @@ export async function submitVisit(
   now = new Date(),
   onSaved: (id: string) => void = () => {}
 ) {
+  // Before anything else: nothing is counted, read or saved while paused.
+  if (visitsPaused()) return privateReply({ error: VISITS_PAUSED_MESSAGE }, 503);
   if (!(await allow(`booking:${clientIp(request)}`, 5, 10 * 60))) {
     return privateReply({ error: "Too many requests. Please wait a few minutes and try again." }, 429);
   }

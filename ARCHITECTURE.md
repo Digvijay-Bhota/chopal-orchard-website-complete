@@ -100,6 +100,10 @@ are read without it, so only recording a refund needs it.
 4. Admin lists, filters and updates it, and calls or messages the person
 ```
 
+`VISIT_REQUESTS_PAUSED` and `WHOLESALE_ENQUIRIES_PAUSED` pause either form: the
+API answers 503 before doing anything else, and the home page shows a WhatsApp
+link instead (from the next deploy, as the page is built then).
+
 ---
 
 ## Data Flow: Email
