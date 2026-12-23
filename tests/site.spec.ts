@@ -144,6 +144,6 @@ test("a variety with no photo of its own says which apple its stand-in shows", a
   ]) {
     const card = cards.filter({ has: page.getByRole("heading", { name, exact: true }) });
     await expect(card.getByText(`Photo shows ${shown}, not ${name}.`)).toBeVisible();
-    await expect(card.getByRole("img", { name: `${shown} apples` })).toBeVisible();
+    await expect(card.getByRole("button", { name: `See larger: ${shown} apples` })).toBeVisible();
   }
 });
