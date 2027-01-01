@@ -6,7 +6,7 @@ import { fillDetails, signInAs } from "./helpers";
 
 // What search engines and shared links read, the orchard photos, and when Razorpay's script loads.
 
-const SITE = "https://chopalorchard.com";
+const SITE = "https://chopal.pahadiroots.com.de";
 const PUBLIC_PAGES = [
   "/",
   "/track",
@@ -82,7 +82,7 @@ test("every public page has its own search and sharing details", async ({ page }
     expect(found.ogImage, path).toMatch(
       path.startsWith("/apples/")
         ? /^https:\/\/images\.example\.test\/sample\.svg$/
-        : /^https:\/\/chopalorchard\.com\/opengraph-image(\?|$)/
+        : /^https:\/\/chopal\.pahadiroots\.com\.de\/opengraph-image(\?|$)/
     );
     expect(/noindex/.test(found.robots ?? ""), `${path} noindex`).toBe(missing || path.startsWith("/checkout"));
   }

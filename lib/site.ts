@@ -13,7 +13,7 @@ export function whatsappLink(message: string) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
-export const SITE_URL = "https://chopalorchard.com";
+export const SITE_URL = "https://chopal.pahadiroots.com.de";
 export const SITE_NAME = "Chopal Apple Orchard";
 
 export const productPath = (slug: string) => `/apples/${slug}`;

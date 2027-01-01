@@ -25,7 +25,7 @@ test("a product page has its title, address and structured data", async ({ page 
   await expect(page).toHaveTitle("Sample Apple | Chopal Apple Orchard");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    "https://chopalorchard.com/apples/sample-in-season"
+    "https://chopal.pahadiroots.com.de/apples/sample-in-season"
   );
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
@@ -123,8 +123,8 @@ test("the shop cards link to the product page", async ({ page }) => {
 
 test("the sitemap lists apples that are on sale", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
-  expect(xml).toContain("<loc>https://chopalorchard.com/apples/sample-in-season</loc>");
-  expect(xml).toContain("<loc>https://chopalorchard.com/track</loc>");
+  expect(xml).toContain("<loc>https://chopal.pahadiroots.com.de/apples/sample-in-season</loc>");
+  expect(xml).toContain("<loc>https://chopal.pahadiroots.com.de/track</loc>");
   expect(xml).not.toContain("sample-off");
 });
 

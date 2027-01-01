@@ -81,7 +81,7 @@ test("the new order alert has what is needed to pack it, escaped", () => {
   assert.match(email.html, /Second: 10 kg/);
   assert.match(email.html, /15 kg/);
   assert.match(email.html, /₹1,250/);
-  assert.match(email.html, /https:\/\/chopalorchard\.com\/admin\/orders/);
+  assert.match(email.html, /https:\/\/chopal\.pahadiroots\.com\.de\/admin\/orders/);
 });
 
 test("refund alerts say not to ship, in words unlike a new order", () => {
@@ -112,7 +112,7 @@ test("the visit alert says to call, escaped", () => {
   });
   assertSafe(email, ["number", "slot", "name", "phone", "email", "note"]);
   assert.match(email.html, /Please call the person/);
-  assert.match(email.html, /https:\/\/chopalorchard\.com\/admin\/bookings/);
+  assert.match(email.html, /https:\/\/chopal\.pahadiroots\.com\.de\/admin\/bookings/);
   assert.match(email.subject, /Tue, 5 Jan.* 2027, 2 guests$/);
 });
 
@@ -146,7 +146,7 @@ test("the enquiry alert says to call, escaped", () => {
   assert.match(email.html, /2,50,000 kg/);
   assert.match(email.html, /₹95\.50/);
   assert.match(email.html, /Fuji/);
-  assert.match(email.html, /https:\/\/chopalorchard\.com\/admin\/enquiries/);
+  assert.match(email.html, /https:\/\/chopal\.pahadiroots\.com\.de\/admin\/enquiries/);
 });
 
 test("the stay request alert escapes every value and links to admin", () => {
@@ -167,6 +167,6 @@ test("the stay request alert escapes every value and links to admin", () => {
   for (const text of ["Bed in the hall", "11 Sept", "13 Sept", "Wanted", "confirm the stay and agree the price"]) {
     assert.ok(email.html.includes(text), text);
   }
-  assert.match(email.html, /href="https:\/\/chopalorchard\.com\/admin\/stays"/);
+  assert.match(email.html, /href="https:\/\/chopal\.pahadiroots\.com\.de\/admin\/stays"/);
   assert.doesNotMatch(email.html, /₹/);
 });

@@ -41,7 +41,7 @@ test("availability follows stock, the on/off switch and the season", () => {
 test("structured data prices each box and uses only https photos", () => {
   const data = productJsonLd({ ...apple, images: ["http://example.test/a.jpg", "https://example.test/b.jpg"] });
   assert.deepEqual(data.image, ["https://example.test/b.jpg"]);
-  assert.equal(data.url, "https://chopalorchard.com/apples/test-apple");
+  assert.equal(data.url, "https://chopal.pahadiroots.com.de/apples/test-apple");
   assert.deepEqual(
     data.offers.map((offer) => offer.price),
     [499.95, 999.9]
@@ -135,9 +135,9 @@ test("the sitemap lists products on sale, without a last-changed date", async ()
   const entries = await sitemapEntries(db);
   assert.deepEqual(where, { isAvailable: true });
   assert.deepEqual(entries, [
-    { url: "https://chopalorchard.com" },
-    { url: "https://chopalorchard.com/track" },
-    { url: "https://chopalorchard.com/apples/test-apple" },
+    { url: "https://chopal.pahadiroots.com.de" },
+    { url: "https://chopal.pahadiroots.com.de/track" },
+    { url: "https://chopal.pahadiroots.com.de/apples/test-apple" },
   ]);
 });
 
